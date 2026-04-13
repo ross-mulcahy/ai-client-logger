@@ -356,7 +356,25 @@ class LogListTable extends \WP_List_Table {
 	 * @return string
 	 */
 	public function column_title( $item ): string {
-		return esc_html( $item->post_title );
+		$url     = SettingsPage::get_log_view_url(
+			[
+				'entry' => absint( $item->ID ),
+			]
+		);
+		$actions = [
+			'view' => sprintf(
+				'<a href="%s">%s</a>',
+				esc_url( $url ),
+				esc_html__( 'View details', 'wp-ai-logger' )
+			),
+		];
+
+		return sprintf(
+			'<a class="row-title" href="%1$s">%2$s</a>%3$s',
+			esc_url( $url ),
+			esc_html( $item->post_title ),
+			$this->row_actions( $actions )
+		);
 	}
 
 	/**

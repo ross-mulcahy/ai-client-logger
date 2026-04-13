@@ -199,6 +199,12 @@ class SettingsPage {
 			return;
 		}
 
+		$entry_id = absint( $_GET['entry'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( $entry_id > 0 ) {
+			$this->render_log_entry_page( $entry_id );
+			return;
+		}
+
 		$list_table = new LogListTable();
 		$list_table->prepare_items();
 
@@ -213,6 +219,54 @@ class SettingsPage {
 		echo '</form>';
 
 		echo '</div>';
+	}
+
+	/**
+	 * Render a read-only detail view for a single log entry.
+	 *
+	 * @param int $entry_id Log entry ID.
+	 */
+	private function render_log_entry_page( int $entry_id ): void {
+		$post = get_post( $entry_id );
+
+		if ( ! $post || 'ai_log_entry' !== $post->post_type ) {
+			wp_die( esc_html__( 'Log entry not found.', 'wp-ai-logger' ) );
+		}
+
+		$meta_boxes = new MetaBoxes();
+		$back_url   = self::get_log_view_url();
+
+		echo '<div class="wrap wp-ai-logger-settings">';
+		printf(
+			'<p><a href="%s">%s</a></p>',
+			esc_url( $back_url ),
+			esc_html__( '← Back to AI Logs', 'wp-ai-logger' )
+		);
+		echo '<h1>' . esc_html( get_the_title( $post ) ) . '</h1>';
+		echo '<p>' . esc_html( get_the_date( 'Y-m-d H:i:s', $post ) ) . '</p>';
+
+		echo '<h2>' . esc_html__( 'Entry Details', 'wp-ai-logger' ) . '</h2>';
+		$meta_boxes->render_details( $post );
+
+		if ( current_user_can( Capabilities::READ_PRIVATE_AI_LOG_ENTRIES ) ) {
+			echo '<h2>' . esc_html__( 'Prompt & Response', 'wp-ai-logger' ) . '</h2>';
+			$meta_boxes->render_sensitive( $post );
+		}
+
+		echo '</div>';
+	}
+
+	/**
+	 * Build the admin URL for the log viewer page.
+	 *
+	 * @param array<string, scalar> $args Additional query arguments.
+	 * @return string
+	 */
+	public static function get_log_view_url( array $args = [] ): string {
+		return add_query_arg(
+			$args,
+			admin_url( 'options-general.php?page=' . self::LOG_VIEW_SLUG )
+		);
 	}
 
 	/**
