@@ -19,7 +19,7 @@ class Debug {
 	public static function enabled(): bool {
 		$enabled = defined( 'WP_AI_LOGGER_DEBUG' )
 			? (bool) WP_AI_LOGGER_DEBUG
-			: ( defined( 'WP_DEBUG' ) && WP_DEBUG );
+			: true;
 
 		if ( function_exists( 'apply_filters' ) ) {
 			$enabled = (bool) apply_filters( 'wp_ai_logger/debug_enabled', $enabled );
