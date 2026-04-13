@@ -24,8 +24,14 @@ class LogsController extends \WP_REST_Posts_Controller {
 		'_ai_logger_raw_response',
 	];
 
+	/**
+	 * Whether the parent REST posts controller has been initialized.
+	 *
+	 * @var bool
+	 */
+	private bool $initialized = false;
+
 	public function __construct() {
-		parent::__construct( AILogEntry::POST_TYPE );
 		$this->namespace = 'wp/v2';
 		$this->rest_base = 'ai-logs';
 	}
@@ -41,6 +47,11 @@ class LogsController extends \WP_REST_Posts_Controller {
 	 * Register REST routes.
 	 */
 	public function register_routes(): void {
+		if ( ! $this->initialized ) {
+			parent::__construct( AILogEntry::POST_TYPE );
+			$this->initialized = true;
+		}
+
 		parent::register_routes();
 	}
 
