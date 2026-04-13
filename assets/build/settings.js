@@ -1,0 +1,1 @@
+(()=>{"use strict";document.addEventListener("DOMContentLoaded",function(){const e=document.querySelector('[name="wp_ai_logger_settings[log_ip_addresses]"]');e&&e.addEventListener("change",function(){this.checked&&(window.confirm(wpAiLoggerAdmin.i18n.confirmIpLogging)||(this.checked=!1))})})})();

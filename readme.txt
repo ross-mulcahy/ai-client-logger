@@ -1,0 +1,47 @@
+=== WP AI Logger ===
+Contributors: solutions-engineering
+Tags: ai, logging, audit, openai, anthropic
+Requires at least: 6.9
+Tested up to: 6.9
+Requires PHP: 8.1
+Stable tag: 1.0.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Logs all WordPress AI Client interactions with full metadata, token usage tracking, and audit trail.
+
+== Description ==
+
+WP AI Logger automatically captures every AI Client call made through WordPress's built-in AI integration, storing comprehensive metadata including provider, model, token usage, duration, and status.
+
+Features include:
+
+* Automatic logging of all AI Client interactions
+* Admin settings page with configurable retention and privacy controls
+* Filterable log viewer with CSV export
+* REST API endpoints for programmatic access
+* WP-CLI commands for log management
+* Dashboard widget with usage charts
+* Extensible logger architecture for custom destinations
+* Privacy policy guidance for site owners
+
+== Frequently Asked Questions ==
+
+= Does this plugin collect personal data? =
+
+WP AI Logger can store usernames, prompts, responses, and optionally IP addresses as part of each log entry. IP address logging is disabled by default, and you can disable prompt/response logging from the settings screen.
+
+= Can I submit the exact repository contents to WordPress.org? =
+
+No. Your release zip should include the plugin runtime files only. Development-only files such as `node_modules`, `tests`, and project notes should be excluded from the submission package.
+
+== Installation ==
+
+1. Upload the `wp-ai-logger` directory to `/wp-content/plugins/`
+2. Activate the plugin through the 'Plugins' menu in WordPress
+3. Configure settings under Settings > AI Logger
+
+== Changelog ==
+
+= 1.0.0 =
+* Initial release

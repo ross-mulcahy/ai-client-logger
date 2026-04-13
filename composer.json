@@ -1,0 +1,20 @@
+{
+    "name": "wordpress/wp-ai-logger",
+    "description": "Logs all WordPress AI Client interactions with full metadata and audit trail.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "WP_AI_Logger\\": "src/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.0"
+    }
+}

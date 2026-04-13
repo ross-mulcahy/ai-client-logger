@@ -1,0 +1,18 @@
+{
+    "name": "wp-ai-logger",
+    "version": "1.0.0",
+    "description": "WP AI Logger assets build",
+    "private": true,
+    "scripts": {
+        "build": "wp-scripts build assets/src/admin/settings.js assets/src/dashboard/dashboard-widget.js --output-path=assets/build",
+        "start": "wp-scripts start assets/src/admin/settings.js assets/src/dashboard/dashboard-widget.js --output-path=assets/build",
+        "lint:js": "wp-scripts lint-js",
+        "lint:css": "wp-scripts lint-style"
+    },
+    "devDependencies": {
+        "@wordpress/scripts": "^30.0.0"
+    },
+    "dependencies": {
+        "chart.js": "^4.4.0"
+    }
+}

@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<ruleset name="WP AI Logger">
+    <description>PHP_CodeSniffer ruleset for WP AI Logger.</description>
+
+    <rule ref="WordPress-VIP-Go" />
+
+    <file>./wp-ai-logger.php</file>
+    <file>./uninstall.php</file>
+    <file>./src/</file>
+
+    <exclude-pattern>./vendor/*</exclude-pattern>
+    <exclude-pattern>./node_modules/*</exclude-pattern>
+    <exclude-pattern>./assets/build/*</exclude-pattern>
+    <exclude-pattern>./tests/*</exclude-pattern>
+
+    <arg name="extensions" value="php" />
+    <arg name="colors" />
+    <arg value="sp" />
+</ruleset>

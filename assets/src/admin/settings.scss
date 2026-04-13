@@ -1,0 +1,24 @@
+/**
+ * Admin settings page styles.
+ *
+ * @package WP_AI_Logger
+ */
+
+.wp-ai-logger-settings {
+	.form-table {
+		th {
+			width: 250px;
+		}
+	}
+}
+
+.wp-ai-logger-log-detail {
+	pre {
+		white-space: pre-wrap;
+		max-height: 300px;
+		overflow: auto;
+		background: #f0f0f0;
+		padding: 10px;
+		border: 1px solid #ddd;
+	}
+}
