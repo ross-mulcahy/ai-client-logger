@@ -103,19 +103,32 @@ class AIClientHooks {
 				return $timeout;
 			}
 
-			if ( is_object( $this->get_private_property_value( $builder, 'eventDispatcher' ) ) ) {
-				Debug::log( 'bridge_prompt_builder_event_dispatcher:already_set' );
-				return $timeout;
+			if ( $this->builder_supports_event_dispatch( $builder ) ) {
+				if ( is_object( $this->get_private_property_value( $builder, 'eventDispatcher' ) ) ) {
+					Debug::log( 'bridge_prompt_builder_event_dispatcher:already_set' );
+				} else {
+					$this->set_private_property_value( $builder, 'eventDispatcher', $dispatcher );
+					Debug::log(
+						'bridge_prompt_builder_event_dispatcher:injected',
+						[
+							'wrapper_class' => get_class( $wrapper ),
+							'builder_class' => get_class( $builder ),
+						]
+					);
+				}
 			}
 
-			$this->set_private_property_value( $builder, 'eventDispatcher', $dispatcher );
-			Debug::log(
-				'bridge_prompt_builder_event_dispatcher:injected',
-				[
-					'wrapper_class' => get_class( $wrapper ),
-					'builder_class' => get_class( $builder ),
-				]
-			);
+			if ( $this->builder_requires_legacy_proxy( $builder ) ) {
+				$proxy = LegacyPromptBuilderProxy::from_builder( $builder, $this->registry );
+				$this->set_private_property_value( $wrapper, 'builder', $proxy );
+				Debug::log(
+					'bridge_prompt_builder_event_dispatcher:legacy_proxy_installed',
+					[
+						'wrapper_class' => get_class( $wrapper ),
+						'builder_class' => get_class( $builder ),
+					]
+				);
+			}
 		} catch ( \ReflectionException $exception ) {
 			Debug::log(
 				'bridge_prompt_builder_event_dispatcher:reflection_failed',
@@ -127,6 +140,39 @@ class AIClientHooks {
 		}
 
 		return $timeout;
+	}
+
+	/**
+	 * Determine whether the builder supports SDK event dispatch natively.
+	 *
+	 * @param object $builder SDK prompt builder instance.
+	 * @return bool
+	 */
+	private function builder_supports_event_dispatch( object $builder ): bool {
+		try {
+			$this->get_private_property_value( $builder, 'eventDispatcher' );
+			return true;
+		} catch ( \ReflectionException $exception ) {
+			return false;
+		}
+	}
+
+	/**
+	 * Determine whether the builder needs the legacy proxy fallback.
+	 *
+	 * @param object $builder SDK prompt builder instance.
+	 * @return bool
+	 */
+	private function builder_requires_legacy_proxy( object $builder ): bool {
+		if ( ! is_a( $builder, '\WordPress\AiClient\Builders\PromptBuilder' ) ) {
+			return false;
+		}
+
+		if ( ! class_exists( '\WordPress\AiClient\Providers\ProviderRegistry' ) ) {
+			return false;
+		}
+
+		return ! method_exists( $builder, 'dispatchEvent' );
 	}
 
 	/**

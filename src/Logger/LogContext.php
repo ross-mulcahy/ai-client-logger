@@ -50,10 +50,7 @@ class LogContext {
 		$context->duration_ms = $duration_ms;
 		$context->site_id     = get_current_blog_id();
 
-		$user                = wp_get_current_user();
-		$context->user_id    = absint( $user->ID );
-		$context->user_login = sanitize_user( $user->user_login );
-		$context->user_roles = array_map( 'sanitize_key', (array) $user->roles );
+		self::populate_current_user( $context );
 
 		// CapabilityEnum::value maps directly to the ai_action taxonomy slug.
 		$capability      = $event->getCapability();
@@ -81,20 +78,136 @@ class LogContext {
 			$context->status   = 'success';
 		}
 
-		// Extract text from each message part sent to the model.
+		$context->prompt = self::build_prompt_from_messages( $event->getMessages() );
+
+		$context->raw_response = wp_json_encode( $result->getAdditionalData() ) ?: '';
+
+		return $context;
+	}
+
+	/**
+	 * Build a LogContext from a legacy PromptBuilder result.
+	 *
+	 * @param array       $messages     Prompt messages.
+	 * @param string|null $action       Action slug.
+	 * @param object      $result       Generative result object.
+	 * @param int         $duration_ms  Elapsed time in milliseconds.
+	 * @return self
+	 */
+	public static function from_legacy_result( array $messages, ?string $action, object $result, int $duration_ms ): self {
+		$context              = new self();
+		$context->duration_ms = $duration_ms;
+		$context->site_id     = get_current_blog_id();
+
+		self::populate_current_user( $context );
+
+		$context->action = $action ? sanitize_key( $action ) : 'unknown';
+
+		if ( method_exists( $result, 'getId' ) ) {
+			$context->result_id = sanitize_text_field( $result->getId() );
+		}
+
+		if ( method_exists( $result, 'getModelMetadata' ) && $result->getModelMetadata() ) {
+			$context->model = sanitize_text_field( $result->getModelMetadata()->getId() );
+		}
+
+		if ( method_exists( $result, 'getProviderMetadata' ) && $result->getProviderMetadata() ) {
+			$context->provider = sanitize_key( $result->getProviderMetadata()->getId() );
+		}
+
+		if ( method_exists( $result, 'getTokenUsage' ) && $result->getTokenUsage() ) {
+			$usage                      = $result->getTokenUsage();
+			$context->prompt_tokens     = absint( $usage->getPromptTokens() );
+			$context->completion_tokens = absint( $usage->getCompletionTokens() );
+			$context->total_tokens      = absint( $usage->getTotalTokens() );
+			$context->thought_tokens    = method_exists( $usage, 'getThoughtTokens' ) && $usage->getThoughtTokens() !== null
+				? absint( $usage->getThoughtTokens() )
+				: null;
+		}
+
+		try {
+			$context->response = method_exists( $result, 'toText' ) ? wp_kses_post( $result->toText() ) : '';
+			$context->status   = 'success';
+		} catch ( \Exception $exception ) {
+			$context->response = '';
+			$context->status   = 'success';
+		}
+
+		$context->prompt = self::build_prompt_from_messages( $messages );
+
+		if ( method_exists( $result, 'getAdditionalData' ) ) {
+			$context->raw_response = wp_json_encode( $result->getAdditionalData() ) ?: '';
+		}
+
+		return $context;
+	}
+
+	/**
+	 * Build a LogContext from a legacy PromptBuilder exception.
+	 *
+	 * @param array       $messages      Prompt messages.
+	 * @param string|null $action        Action slug.
+	 * @param string      $provider_hint Provider hint.
+	 * @param \Throwable  $throwable     Exception thrown during generation.
+	 * @param int         $duration_ms   Elapsed time in milliseconds.
+	 * @return self
+	 */
+	public static function from_legacy_error( array $messages, ?string $action, string $provider_hint, \Throwable $throwable, int $duration_ms ): self {
+		$context              = new self();
+		$context->duration_ms = $duration_ms;
+		$context->site_id     = get_current_blog_id();
+
+		self::populate_current_user( $context );
+
+		$context->action        = $action ? sanitize_key( $action ) : 'unknown';
+		$context->provider      = $provider_hint !== '' ? sanitize_key( $provider_hint ) : 'unknown';
+		$context->status        = 'error';
+		$context->error_code    = sanitize_key( $throwable->getCode() ? (string) $throwable->getCode() : 'prompt_builder_error' );
+		$context->error_message = sanitize_text_field( $throwable->getMessage() );
+		$context->prompt        = self::build_prompt_from_messages( $messages );
+
+		return $context;
+	}
+
+	/**
+	 * Populate the current user details onto the context.
+	 *
+	 * @param self $context Log context.
+	 * @return void
+	 */
+	private static function populate_current_user( self $context ): void {
+		$user                = wp_get_current_user();
+		$context->user_id    = absint( $user->ID );
+		$context->user_login = sanitize_user( $user->user_login );
+		$context->user_roles = array_map( 'sanitize_key', (array) $user->roles );
+	}
+
+	/**
+	 * Extract prompt text from an array of message objects.
+	 *
+	 * @param array $messages Message objects.
+	 * @return string
+	 */
+	private static function build_prompt_from_messages( array $messages ): string {
 		$prompt_parts = [];
-		foreach ( $event->getMessages() as $message ) {
+
+		foreach ( $messages as $message ) {
+			if ( ! is_object( $message ) || ! method_exists( $message, 'getParts' ) ) {
+				continue;
+			}
+
 			foreach ( $message->getParts() as $part ) {
+				if ( ! is_object( $part ) || ! method_exists( $part, 'getText' ) ) {
+					continue;
+				}
+
 				$text = $part->getText();
 				if ( $text !== null ) {
 					$prompt_parts[] = $text;
 				}
 			}
 		}
-		$context->prompt = wp_kses_post( implode( "\n\n", $prompt_parts ) );
 
-		$context->raw_response = wp_json_encode( $result->getAdditionalData() ) ?: '';
-
-		return $context;
+		return wp_kses_post( implode( "\n\n", $prompt_parts ) );
 	}
 }
