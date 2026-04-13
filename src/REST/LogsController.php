@@ -203,8 +203,12 @@ class LogsController extends \WP_REST_Posts_Controller {
 	 * @param \WP_REST_Request $request       Current REST request.
 	 * @return array
 	 */
-	protected function prepare_items_query( $prepared_args, $request ) {
+	protected function prepare_items_query( $prepared_args = [], $request = null ) {
 		$prepared_args = parent::prepare_items_query( $prepared_args, $request );
+
+		if ( ! $request instanceof \WP_REST_Request ) {
+			return $prepared_args;
+		}
 
 		$provider = sanitize_key( (string) $request->get_param( 'provider' ) );
 		$action   = sanitize_key( (string) $request->get_param( 'action' ) );
