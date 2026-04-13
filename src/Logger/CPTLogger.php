@@ -51,7 +51,7 @@ class CPTLogger implements LoggerInterface {
 
 		$post_args = [
 			'post_type'   => AILogEntry::POST_TYPE,
-			'post_status' => 'ai_log',
+			'post_status' => AILogEntry::POST_STATUS,
 			'post_title'  => sprintf(
 				'%s — %s — user:%d',
 				$context->action,

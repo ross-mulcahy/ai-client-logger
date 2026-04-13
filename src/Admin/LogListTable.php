@@ -107,7 +107,7 @@ class LogListTable extends \WP_List_Table {
 
 		$args = [
 			'post_type'      => AILogEntry::POST_TYPE,
-			'post_status'    => 'any',
+			'post_status'    => [ AILogEntry::POST_STATUS ],
 			'posts_per_page' => $per_page,
 			'paged'          => $paged,
 			'orderby'        => 'date',
@@ -443,16 +443,16 @@ class LogListTable extends \WP_List_Table {
 
 		fputcsv( $output, $columns );
 
-		$query = new \WP_Query(
-			[
-			'post_type'      => AILogEntry::POST_TYPE,
-			'post_status'    => 'any',
-				'post__in'       => $post_ids,
-			'posts_per_page' => count( $post_ids ),
-			'orderby'        => 'date',
-			'order'          => 'DESC',
-			]
-		);
+			$query = new \WP_Query(
+				[
+					'post_type'      => AILogEntry::POST_TYPE,
+					'post_status'    => [ AILogEntry::POST_STATUS ],
+					'post__in'       => $post_ids,
+					'posts_per_page' => count( $post_ids ),
+					'orderby'        => 'date',
+					'order'          => 'DESC',
+				]
+			);
 
 		foreach ( $query->posts as $post ) {
 			$row = [

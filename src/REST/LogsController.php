@@ -217,6 +217,8 @@ class LogsController extends \WP_REST_Posts_Controller {
 	protected function prepare_items_query( $prepared_args = [], $request = null ) {
 		$prepared_args = parent::prepare_items_query( $prepared_args, $request );
 
+		$prepared_args['post_status'] = [ AILogEntry::POST_STATUS ];
+
 		if ( ! $request instanceof \WP_REST_Request ) {
 			return $prepared_args;
 		}

@@ -54,7 +54,7 @@ class CleanupHooks {
 			$query = new \WP_Query(
 				[
 					'post_type'      => AILogEntry::POST_TYPE,
-					'post_status'    => 'any',
+					'post_status'    => [ AILogEntry::POST_STATUS ],
 					'date_query'     => [
 						[
 							'before'    => $cutoff_date,

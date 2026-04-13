@@ -12,6 +12,7 @@ defined( 'ABSPATH' ) || exit;
 class AILogEntry {
 
 	public const POST_TYPE = 'ai_log_entry';
+	public const POST_STATUS = 'ai_log';
 
 	/**
 	 * Hook into WordPress.
@@ -62,11 +63,12 @@ class AILogEntry {
 	 */
 	public function register_post_status(): void {
 		register_post_status(
-			'ai_log',
+			self::POST_STATUS,
 			[
 				'label'                     => __( 'Logged', 'wp-ai-logger' ),
 				'public'                    => false,
 				'internal'                  => true,
+				'exclude_from_search'       => false,
 				'show_in_admin_all_list'    => true,
 				'show_in_admin_status_list' => true,
 				// translators: %s is the count of entries.

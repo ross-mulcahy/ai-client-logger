@@ -54,13 +54,13 @@ class LogCommand extends \WP_CLI_Command {
 		$status   = sanitize_key( \WP_CLI\Utils\get_flag_value( $assoc_args, 'status', '' ) );
 		$format   = \WP_CLI\Utils\get_flag_value( $assoc_args, 'format', 'table' );
 
-		$query_args = [
-			'post_type'      => AILogEntry::POST_TYPE,
-			'post_status'    => 'any',
-			'posts_per_page' => $per_page,
-			'orderby'        => 'date',
-			'order'          => 'DESC',
-		];
+			$query_args = [
+				'post_type'      => AILogEntry::POST_TYPE,
+				'post_status'    => [ AILogEntry::POST_STATUS ],
+				'posts_per_page' => $per_page,
+				'orderby'        => 'date',
+				'order'          => 'DESC',
+			];
 
 		if ( $provider ) {
 			$query_args['tax_query'] = [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
@@ -218,18 +218,18 @@ class LogCommand extends \WP_CLI_Command {
 
 		$cutoff_date = gmdate( 'Y-m-d H:i:s', strtotime( "-{$days} days" ) );
 
-		$query = new \WP_Query(
-			[
-				'post_type'      => AILogEntry::POST_TYPE,
-				'post_status'    => 'any',
-				'date_query'     => [
-					[
-						'before'    => $cutoff_date,
-						'inclusive' => true,
+			$query = new \WP_Query(
+				[
+					'post_type'      => AILogEntry::POST_TYPE,
+					'post_status'    => [ AILogEntry::POST_STATUS ],
+					'date_query'     => [
+						[
+							'before'    => $cutoff_date,
+							'inclusive' => true,
+						],
 					],
-				],
-				'posts_per_page' => -1,
-				'fields'         => 'ids',
+					'posts_per_page' => -1,
+					'fields'         => 'ids',
 				'no_found_rows'  => true,
 			]
 		);
@@ -291,13 +291,13 @@ class LogCommand extends \WP_CLI_Command {
 			\WP_CLI::error( 'The --output flag is required.' );
 		}
 
-		$query_args = [
-			'post_type'      => AILogEntry::POST_TYPE,
-			'post_status'    => 'any',
-			'posts_per_page' => -1,
-			'orderby'        => 'date',
-			'order'          => 'DESC',
-		];
+			$query_args = [
+				'post_type'      => AILogEntry::POST_TYPE,
+				'post_status'    => [ AILogEntry::POST_STATUS ],
+				'posts_per_page' => -1,
+				'orderby'        => 'date',
+				'order'          => 'DESC',
+			];
 
 		if ( $provider ) {
 			$query_args['tax_query'] = [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
