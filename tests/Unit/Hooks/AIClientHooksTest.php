@@ -27,6 +27,11 @@ class PromptBuilder {
 	private $eventDispatcher;
 }
 
+namespace WordPress\AI_Client\Events;
+
+class WordPress_Event_Dispatcher {
+}
+
 namespace WordPress\AI_Client\Builders;
 
 class Prompt_Builder {
@@ -50,12 +55,13 @@ use WP_AI_Logger\Logger\LoggerRegistry;
 use WordPress\AiClient\AiClient;
 use WordPress\AiClient\Builders\PromptBuilder;
 use WordPress\AI_Client\Builders\Prompt_Builder_With_WP_Error;
+use WordPress\AI_Client\Events\WordPress_Event_Dispatcher;
 
 class AIClientHooksTest extends TestCase {
 
 	public function test_bridge_prompt_builder_event_dispatcher_sets_sdk_dispatcher(): void {
 		$hooks      = new AIClientHooks( new LoggerRegistry() );
-		$dispatcher = new \stdClass();
+		$dispatcher = new WordPress_Event_Dispatcher();
 		$sdk_builder = new PromptBuilder();
 
 		AiClient::setEventDispatcher( $dispatcher );

@@ -121,13 +121,14 @@ class AIClientHooks {
 			}
 
 			$supports_event_dispatch = $this->builder_supports_event_dispatch( $builder );
-			$requires_legacy_proxy   = $this->builder_requires_legacy_proxy( $builder );
+			$requires_legacy_proxy   = $this->builder_requires_legacy_proxy( $builder, $dispatcher );
 
 			Debug::log(
 				'bridge_prompt_builder_event_dispatcher:builder_resolved',
 				[
 					'wrapper_class'            => get_class( $wrapper ),
 					'builder_class'            => get_class( $builder ),
+					'dispatcher_class'         => get_class( $dispatcher ),
 					'supports_event_dispatch'  => $supports_event_dispatch,
 					'requires_legacy_proxy'    => $requires_legacy_proxy,
 				]
@@ -193,7 +194,7 @@ class AIClientHooks {
 	 * @param object $builder SDK prompt builder instance.
 	 * @return bool
 	 */
-	private function builder_requires_legacy_proxy( object $builder ): bool {
+	private function builder_requires_legacy_proxy( object $builder, object $dispatcher ): bool {
 		if ( ! is_a( $builder, '\WordPress\AiClient\Builders\PromptBuilder' ) ) {
 			return false;
 		}
@@ -202,7 +203,23 @@ class AIClientHooks {
 			return false;
 		}
 
+		if ( ! $this->dispatcher_is_wordpress_bridge( $dispatcher ) ) {
+			return true;
+		}
+
 		return ! method_exists( $builder, 'dispatchEvent' );
+	}
+
+	/**
+	 * Determine whether the dispatcher is the WordPress action bridge.
+	 *
+	 * @param object $dispatcher SDK dispatcher instance.
+	 * @return bool
+	 */
+	private function dispatcher_is_wordpress_bridge( object $dispatcher ): bool {
+		$bridge_class = '\WordPress\AI_Client\Events\WordPress_Event_Dispatcher';
+
+		return class_exists( $bridge_class ) && is_a( $dispatcher, $bridge_class );
 	}
 
 	/**
