@@ -28,8 +28,31 @@ class AIClientHooks {
 	 * Hook into WordPress.
 	 */
 	public function register(): void {
+		add_action( 'init', [ $this, 'bootstrap_event_dispatcher' ], 20 );
 		add_action( 'wp_ai_client_before_generate_result', [ $this, 'capture_start_time' ], 10, 1 );
 		add_action( 'wp_ai_client_after_generate_result', [ $this, 'handle_response' ], 10, 1 );
+	}
+
+	/**
+	 * Ensure legacy wp-ai-client installs dispatch WordPress action hooks.
+	 *
+	 * Some plugins bundle the AI Client package classes directly without
+	 * bootstrapping its WordPress integration layer. In that case the SDK events
+	 * exist, but the WordPress action bridge is never registered.
+	 */
+	public function bootstrap_event_dispatcher(): void {
+		if ( function_exists( 'wp_has_ai_client' ) && wp_has_ai_client() ) {
+			return;
+		}
+
+		$ai_client_class = '\WordPress\AiClient\AiClient';
+		$dispatcher_class = '\WordPress\AI_Client\Events\WordPress_Event_Dispatcher';
+
+		if ( ! class_exists( $ai_client_class ) || ! class_exists( $dispatcher_class ) ) {
+			return;
+		}
+
+		$ai_client_class::setEventDispatcher( new $dispatcher_class() );
 	}
 
 	/**
