@@ -9,6 +9,8 @@ namespace WP_AI_Logger;
 
 defined( 'ABSPATH' ) || exit;
 
+use WP_AI_Logger\Util\Debug;
+
 final class Plugin {
 
 	private static ?Plugin $instance = null;
@@ -28,6 +30,14 @@ final class Plugin {
 	 * Wire up all subsystems.
 	 */
 	private function boot(): void {
+		Debug::log(
+			'plugin_boot:start',
+			[
+				'is_multisite' => function_exists( 'is_multisite' ) ? is_multisite() : null,
+				'blog_id'      => function_exists( 'get_current_blog_id' ) ? get_current_blog_id() : null,
+			]
+		);
+
 		load_plugin_textdomain( 'wp-ai-logger', false, dirname( plugin_basename( WP_AI_LOGGER_DIR . 'wp-ai-logger.php' ) ) . '/languages' );
 
 		// Register cache groups for object cache compatibility.
@@ -57,6 +67,8 @@ final class Plugin {
 		( new REST\LogsController() )->register();
 		( new REST\StatsController() )->register();
 		add_action( 'admin_init', [ $this, 'register_privacy_content' ] );
+
+		Debug::log( 'plugin_boot:complete' );
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			\WP_CLI::add_command( 'ai-logger', CLI\LogCommand::class );

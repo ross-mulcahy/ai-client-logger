@@ -11,6 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 use WP_AI_Logger\Logger\LoggerRegistry;
 use WP_AI_Logger\Logger\LogContext;
+use WP_AI_Logger\Util\Debug;
 
 class AIClientHooks {
 
@@ -32,6 +33,8 @@ class AIClientHooks {
 		add_filter( 'wp_ai_client_default_request_timeout', [ $this, 'bridge_prompt_builder_event_dispatcher' ], 1 );
 		add_action( 'wp_ai_client_before_generate_result', [ $this, 'capture_start_time' ], 10, 1 );
 		add_action( 'wp_ai_client_after_generate_result', [ $this, 'handle_response' ], 10, 1 );
+
+		Debug::log( 'ai_client_hooks:registered' );
 	}
 
 	/**
@@ -43,6 +46,7 @@ class AIClientHooks {
 	 */
 	public function bootstrap_event_dispatcher(): void {
 		if ( function_exists( 'wp_has_ai_client' ) && wp_has_ai_client() ) {
+			Debug::log( 'bootstrap_event_dispatcher:wp_has_ai_client_true' );
 			return;
 		}
 
@@ -50,10 +54,18 @@ class AIClientHooks {
 		$dispatcher_class = '\WordPress\AI_Client\Events\WordPress_Event_Dispatcher';
 
 		if ( ! class_exists( $ai_client_class ) || ! class_exists( $dispatcher_class ) ) {
+			Debug::log(
+				'bootstrap_event_dispatcher:missing_classes',
+				[
+					'ai_client_class_exists'  => class_exists( $ai_client_class ),
+					'dispatcher_class_exists' => class_exists( $dispatcher_class ),
+				]
+			);
 			return;
 		}
 
 		$ai_client_class::setEventDispatcher( new $dispatcher_class() );
+		Debug::log( 'bootstrap_event_dispatcher:dispatcher_set' );
 	}
 
 	/**
@@ -74,26 +86,43 @@ class AIClientHooks {
 
 		$ai_client_class = '\WordPress\AiClient\AiClient';
 		if ( ! class_exists( $ai_client_class ) || ! method_exists( $ai_client_class, 'getEventDispatcher' ) ) {
+			Debug::log( 'bridge_prompt_builder_event_dispatcher:missing_ai_client_getter' );
 			return $timeout;
 		}
 
 		$dispatcher = $ai_client_class::getEventDispatcher();
 		if ( ! is_object( $dispatcher ) ) {
+			Debug::log( 'bridge_prompt_builder_event_dispatcher:no_dispatcher' );
 			return $timeout;
 		}
 
 		try {
 			$builder = $this->get_private_property_value( $wrapper, 'builder' );
 			if ( ! is_object( $builder ) ) {
+				Debug::log( 'bridge_prompt_builder_event_dispatcher:no_builder_instance' );
 				return $timeout;
 			}
 
 			if ( is_object( $this->get_private_property_value( $builder, 'eventDispatcher' ) ) ) {
+				Debug::log( 'bridge_prompt_builder_event_dispatcher:already_set' );
 				return $timeout;
 			}
 
 			$this->set_private_property_value( $builder, 'eventDispatcher', $dispatcher );
+			Debug::log(
+				'bridge_prompt_builder_event_dispatcher:injected',
+				[
+					'wrapper_class' => get_class( $wrapper ),
+					'builder_class' => get_class( $builder ),
+				]
+			);
 		} catch ( \ReflectionException $exception ) {
+			Debug::log(
+				'bridge_prompt_builder_event_dispatcher:reflection_failed',
+				[
+					'message' => $exception->getMessage(),
+				]
+			);
 			return $timeout;
 		}
 
@@ -107,6 +136,12 @@ class AIClientHooks {
 	 */
 	public function capture_start_time( object $event ): void {
 		$this->start_time = microtime( true );
+		Debug::log(
+			'before_generate_result',
+			[
+				'event_class' => get_class( $event ),
+			]
+		);
 	}
 
 	/**
@@ -115,9 +150,19 @@ class AIClientHooks {
 	 * @param object $event The AfterGenerateResultEvent object.
 	 */
 	public function handle_response( object $event ): void {
+		$had_start_time   = null !== $this->start_time;
 		$start            = $this->start_time ?? microtime( true );
 		$duration_ms      = (int) round( ( microtime( true ) - $start ) * 1000 );
 		$this->start_time = null;
+
+		Debug::log(
+			'after_generate_result:received',
+			[
+				'event_class'  => get_class( $event ),
+				'duration_ms'  => $duration_ms,
+				'start_was_set' => $had_start_time,
+			]
+		);
 
 		/**
 		 * Filters whether a specific AI call should be logged.
@@ -126,11 +171,45 @@ class AIClientHooks {
 		 * @param object $event      The AfterGenerateResultEvent object.
 		 */
 		if ( ! apply_filters( 'wp_ai_logger/should_log', true, $event ) ) {
+			Debug::log( 'after_generate_result:skipped_by_filter' );
 			return;
 		}
 
-		$context = LogContext::from_after_event( $event, $duration_ms );
-		$this->registry->write( $context );
+		try {
+			$context = LogContext::from_after_event( $event, $duration_ms );
+		} catch ( \Throwable $throwable ) {
+			Debug::log(
+				'after_generate_result:context_failed',
+				[
+					'message' => $throwable->getMessage(),
+				]
+			);
+			return;
+		}
+
+		Debug::log(
+			'after_generate_result:context_built',
+			[
+				'action'    => $context->action,
+				'provider'  => $context->provider,
+				'model'     => $context->model,
+				'user_id'   => $context->user_id,
+				'site_id'   => $context->site_id,
+				'status'    => $context->status,
+			]
+		);
+
+		try {
+			$this->registry->write( $context );
+			Debug::log( 'after_generate_result:registry_write_complete' );
+		} catch ( \Throwable $throwable ) {
+			Debug::log(
+				'after_generate_result:registry_write_failed',
+				[
+					'message' => $throwable->getMessage(),
+				]
+			);
+		}
 	}
 
 	/**

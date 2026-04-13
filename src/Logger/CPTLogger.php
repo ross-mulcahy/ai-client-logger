@@ -13,6 +13,7 @@ use WP_AI_Logger\Admin\SettingsPage;
 use WP_AI_Logger\CPT\AILogEntry;
 use WP_AI_Logger\Taxonomy\AIProvider;
 use WP_AI_Logger\Taxonomy\AIAction;
+use WP_AI_Logger\Util\Debug;
 
 class CPTLogger implements LoggerInterface {
 
@@ -29,7 +30,20 @@ class CPTLogger implements LoggerInterface {
 	public function write( LogContext $context ): bool {
 		$settings = self::get_settings();
 
+		Debug::log(
+			'cpt_logger:write_start',
+			[
+				'action'   => $context->action,
+				'provider' => $context->provider,
+				'model'    => $context->model,
+				'user_id'  => $context->user_id,
+				'site_id'  => $context->site_id,
+				'status'   => $context->status,
+			]
+		);
+
 		if ( ! $settings['logging_enabled'] ) {
+			Debug::log( 'cpt_logger:skipped_logging_disabled' );
 			return false;
 		}
 
@@ -37,12 +51,24 @@ class CPTLogger implements LoggerInterface {
 		if ( ! empty( $settings['excluded_user_roles'] ) ) {
 			$excluded = array_intersect( $context->user_roles, $settings['excluded_user_roles'] );
 			if ( ! empty( $excluded ) ) {
+				Debug::log(
+					'cpt_logger:skipped_excluded_role',
+					[
+						'excluded_roles' => array_values( $excluded ),
+					]
+				);
 				return false;
 			}
 		}
 
 		// Check excluded actions.
 		if ( in_array( $context->action, $settings['excluded_actions'], true ) ) {
+			Debug::log(
+				'cpt_logger:skipped_excluded_action',
+				[
+					'action' => $context->action,
+				]
+			);
 			return false;
 		}
 
@@ -73,8 +99,21 @@ class CPTLogger implements LoggerInterface {
 		if ( is_wp_error( $post_id ) ) {
 			/** This action is documented in src/Logger/CPTLogger.php */
 			do_action( 'wp_ai_logger/log_error', $post_id, $context );
+			Debug::log(
+				'cpt_logger:insert_failed',
+				[
+					'error' => $post_id,
+				]
+			);
 			return false;
 		}
+
+		Debug::log(
+			'cpt_logger:inserted_post',
+			[
+				'post_id' => $post_id,
+			]
+		);
 
 		$this->save_meta( $post_id, $context, $settings );
 		$this->assign_terms( $post_id, $context );
@@ -88,6 +127,12 @@ class CPTLogger implements LoggerInterface {
 		 * @param LogContext $context The log context.
 		 */
 		do_action( 'wp_ai_logger/after_log', $post_id, $context );
+		Debug::log(
+			'cpt_logger:write_complete',
+			[
+				'post_id' => $post_id,
+			]
+		);
 
 		return true;
 	}
@@ -136,6 +181,14 @@ class CPTLogger implements LoggerInterface {
 		foreach ( $meta as $key => $value ) {
 			update_post_meta( $post_id, $key, $value );
 		}
+
+		Debug::log(
+			'cpt_logger:meta_saved',
+			[
+				'post_id'    => $post_id,
+				'meta_count' => count( $meta ),
+			]
+		);
 	}
 
 	/**
@@ -147,15 +200,53 @@ class CPTLogger implements LoggerInterface {
 	private function assign_terms( int $post_id, LogContext $context ): void {
 		// Provider taxonomy — create term if it doesn't exist.
 		if ( ! term_exists( $context->provider, AIProvider::TAXONOMY ) ) {
-			wp_insert_term( $context->provider, AIProvider::TAXONOMY );
+			$provider_result = wp_insert_term( $context->provider, AIProvider::TAXONOMY );
+			if ( is_wp_error( $provider_result ) ) {
+				Debug::log(
+					'cpt_logger:provider_term_insert_failed',
+					[
+						'provider' => $context->provider,
+						'error'    => $provider_result,
+					]
+				);
+			}
 		}
-		wp_set_object_terms( $post_id, $context->provider, AIProvider::TAXONOMY );
+		$provider_terms = wp_set_object_terms( $post_id, $context->provider, AIProvider::TAXONOMY );
+		if ( is_wp_error( $provider_terms ) ) {
+			Debug::log(
+				'cpt_logger:provider_term_assign_failed',
+				[
+					'post_id'  => $post_id,
+					'provider' => $context->provider,
+					'error'    => $provider_terms,
+				]
+			);
+		}
 
 		// Action taxonomy — create term if it doesn't exist.
 		if ( ! term_exists( $context->action, AIAction::TAXONOMY ) ) {
-			wp_insert_term( $context->action, AIAction::TAXONOMY );
+			$action_result = wp_insert_term( $context->action, AIAction::TAXONOMY );
+			if ( is_wp_error( $action_result ) ) {
+				Debug::log(
+					'cpt_logger:action_term_insert_failed',
+					[
+						'action' => $context->action,
+						'error'  => $action_result,
+					]
+				);
+			}
 		}
-		wp_set_object_terms( $post_id, $context->action, AIAction::TAXONOMY );
+		$action_terms = wp_set_object_terms( $post_id, $context->action, AIAction::TAXONOMY );
+		if ( is_wp_error( $action_terms ) ) {
+			Debug::log(
+				'cpt_logger:action_term_assign_failed',
+				[
+					'post_id' => $post_id,
+					'action'  => $context->action,
+					'error'   => $action_terms,
+				]
+			);
+		}
 	}
 
 	/**
@@ -170,7 +261,7 @@ class CPTLogger implements LoggerInterface {
 		$error_count = 'error' === $context->status ? 1 : 0;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$wpdb->query(
+		$result = $wpdb->query(
 			$wpdb->prepare(
 				"INSERT INTO %i (period_date, provider, model, action, user_id, call_count, prompt_tokens, completion_tokens, total_tokens, error_count)
 				VALUES (%s, %s, %s, %s, %d, 1, %d, %d, %d, %d)
@@ -191,6 +282,26 @@ class CPTLogger implements LoggerInterface {
 				$context->total_tokens,
 				$error_count
 			)
+		);
+
+		if ( false === $result ) {
+			Debug::log(
+				'cpt_logger:stats_upsert_failed',
+				[
+					'db_error' => $wpdb->last_error,
+					'provider' => $context->provider,
+					'model'    => $context->model,
+					'action'   => $context->action,
+				]
+			);
+			return;
+		}
+
+		Debug::log(
+			'cpt_logger:stats_upserted',
+			[
+				'rows' => $result,
+			]
 		);
 	}
 
