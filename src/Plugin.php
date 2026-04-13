@@ -33,8 +33,10 @@ final class Plugin {
 		Debug::log(
 			'plugin_boot:start',
 			[
-				'is_multisite' => function_exists( 'is_multisite' ) ? is_multisite() : null,
-				'blog_id'      => function_exists( 'get_current_blog_id' ) ? get_current_blog_id() : null,
+				'is_multisite'   => function_exists( 'is_multisite' ) ? is_multisite() : null,
+				'blog_id'        => function_exists( 'get_current_blog_id' ) ? get_current_blog_id() : null,
+				'plugin_version' => defined( 'WP_AI_LOGGER_VERSION' ) ? WP_AI_LOGGER_VERSION : null,
+				'build_tag'      => defined( 'WP_AI_LOGGER_BUILD_TAG' ) ? WP_AI_LOGGER_BUILD_TAG : null,
 			]
 		);
 

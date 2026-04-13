@@ -79,8 +79,25 @@ class AIClientHooks {
 	 * @return int
 	 */
 	public function bridge_prompt_builder_event_dispatcher( int $timeout ): int {
-		$wrapper = $this->find_prompt_builder_from_backtrace();
+		$backtrace = debug_backtrace( DEBUG_BACKTRACE_PROVIDE_OBJECT, 8 );
+		$classes   = $this->extract_backtrace_object_classes( $backtrace );
+
+		Debug::log(
+			'bridge_prompt_builder_event_dispatcher:entered',
+			[
+				'timeout'        => $timeout,
+				'object_classes' => $classes,
+			]
+		);
+
+		$wrapper = $this->find_prompt_builder_from_backtrace( $backtrace );
 		if ( ! $wrapper ) {
+			Debug::log(
+				'bridge_prompt_builder_event_dispatcher:no_wrapper_found',
+				[
+					'object_classes' => $classes,
+				]
+			);
 			return $timeout;
 		}
 
@@ -103,7 +120,20 @@ class AIClientHooks {
 				return $timeout;
 			}
 
-			if ( $this->builder_supports_event_dispatch( $builder ) ) {
+			$supports_event_dispatch = $this->builder_supports_event_dispatch( $builder );
+			$requires_legacy_proxy   = $this->builder_requires_legacy_proxy( $builder );
+
+			Debug::log(
+				'bridge_prompt_builder_event_dispatcher:builder_resolved',
+				[
+					'wrapper_class'            => get_class( $wrapper ),
+					'builder_class'            => get_class( $builder ),
+					'supports_event_dispatch'  => $supports_event_dispatch,
+					'requires_legacy_proxy'    => $requires_legacy_proxy,
+				]
+			);
+
+			if ( $supports_event_dispatch ) {
 				if ( is_object( $this->get_private_property_value( $builder, 'eventDispatcher' ) ) ) {
 					Debug::log( 'bridge_prompt_builder_event_dispatcher:already_set' );
 				} else {
@@ -118,7 +148,7 @@ class AIClientHooks {
 				}
 			}
 
-			if ( $this->builder_requires_legacy_proxy( $builder ) ) {
+			if ( $requires_legacy_proxy ) {
 				$proxy = LegacyPromptBuilderProxy::from_builder( $builder, $this->registry );
 				$this->set_private_property_value( $wrapper, 'builder', $proxy );
 				Debug::log(
@@ -261,10 +291,11 @@ class AIClientHooks {
 	/**
 	 * Find a wp-ai-client wrapper instance in the current call stack.
 	 *
+	 * @param array<int, array<string, mixed>>|null $backtrace Captured backtrace frames.
 	 * @return object|null
 	 */
-	private function find_prompt_builder_from_backtrace(): ?object {
-		foreach ( debug_backtrace( DEBUG_BACKTRACE_PROVIDE_OBJECT, 8 ) as $frame ) {
+	private function find_prompt_builder_from_backtrace( ?array $backtrace = null ): ?object {
+		foreach ( $backtrace ?? debug_backtrace( DEBUG_BACKTRACE_PROVIDE_OBJECT, 8 ) as $frame ) {
 			if ( empty( $frame['object'] ) || ! is_object( $frame['object'] ) ) {
 				continue;
 			}
@@ -278,6 +309,26 @@ class AIClientHooks {
 		}
 
 		return null;
+	}
+
+	/**
+	 * Extract distinct object class names from a backtrace for debugging.
+	 *
+	 * @param array<int, array<string, mixed>> $backtrace Captured backtrace frames.
+	 * @return array<int, string>
+	 */
+	private function extract_backtrace_object_classes( array $backtrace ): array {
+		$classes = [];
+
+		foreach ( $backtrace as $frame ) {
+			if ( empty( $frame['object'] ) || ! is_object( $frame['object'] ) ) {
+				continue;
+			}
+
+			$classes[] = get_class( $frame['object'] );
+		}
+
+		return array_values( array_unique( $classes ) );
 	}
 
 	/**

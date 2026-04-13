@@ -19,6 +19,7 @@
 defined( 'ABSPATH' ) || exit;
 
 define( 'WP_AI_LOGGER_VERSION', '1.0.0' );
+define( 'WP_AI_LOGGER_BUILD_TAG', '2026-04-13-debug-v3' );
 define( 'WP_AI_LOGGER_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WP_AI_LOGGER_URL', plugin_dir_url( __FILE__ ) );
 

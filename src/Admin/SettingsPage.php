@@ -394,6 +394,8 @@ class SettingsPage {
 				$widget_version = $widget_asset['version'] ?? WP_AI_LOGGER_VERSION;
 			}
 
+			$settings = self::get_settings();
+
 			wp_enqueue_script(
 				'wp-ai-logger-dashboard-widget',
 				WP_AI_LOGGER_URL . 'assets/build/dashboard-widget.js',
