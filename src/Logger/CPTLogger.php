@@ -15,6 +15,9 @@ use WP_AI_Logger\Taxonomy\AIProvider;
 use WP_AI_Logger\Taxonomy\AIAction;
 use WP_AI_Logger\Util\Debug;
 
+/**
+ * Default logger implementation that persists AI activity into WordPress.
+ */
 class CPTLogger implements LoggerInterface {
 
 	/**
@@ -26,6 +29,8 @@ class CPTLogger implements LoggerInterface {
 
 	/**
 	 * {@inheritDoc}
+	 *
+	 * @param LogContext $context Structured AI request context.
 	 */
 	public function write( LogContext $context ): bool {
 		$settings = self::get_settings();
@@ -140,9 +145,9 @@ class CPTLogger implements LoggerInterface {
 	/**
 	 * Save all meta fields for a log entry.
 	 *
-	 * @param int       $post_id  Post ID.
+	 * @param int        $post_id  Post ID.
 	 * @param LogContext $context  Log context.
-	 * @param array     $settings Plugin settings.
+	 * @param array      $settings Plugin settings.
 	 */
 	private function save_meta( int $post_id, LogContext $context, array $settings ): void {
 		$meta = [
@@ -194,7 +199,7 @@ class CPTLogger implements LoggerInterface {
 	/**
 	 * Assign taxonomy terms, creating unknown terms as needed.
 	 *
-	 * @param int       $post_id Post ID.
+	 * @param int        $post_id Post ID.
 	 * @param LogContext $context Log context.
 	 */
 	private function assign_terms( int $post_id, LogContext $context ): void {
@@ -263,14 +268,14 @@ class CPTLogger implements LoggerInterface {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$result = $wpdb->query(
 			$wpdb->prepare(
-				"INSERT INTO %i (period_date, provider, model, action, user_id, call_count, prompt_tokens, completion_tokens, total_tokens, error_count)
+				'INSERT INTO %i (period_date, provider, model, action, user_id, call_count, prompt_tokens, completion_tokens, total_tokens, error_count)
 				VALUES (%s, %s, %s, %s, %d, 1, %d, %d, %d, %d)
 				ON DUPLICATE KEY UPDATE
 					call_count = call_count + 1,
 					prompt_tokens = prompt_tokens + VALUES(prompt_tokens),
 					completion_tokens = completion_tokens + VALUES(completion_tokens),
 					total_tokens = total_tokens + VALUES(total_tokens),
-					error_count = error_count + VALUES(error_count)",
+					error_count = error_count + VALUES(error_count)',
 				$table_name,
 				current_time( 'Y-m-d' ),
 				$context->provider,

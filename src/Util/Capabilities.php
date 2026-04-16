@@ -9,6 +9,9 @@ namespace WP_AI_Logger\Util;
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Defines custom capabilities and their default role mappings.
+ */
 class Capabilities {
 
 	public const MANAGE_AI_LOGS              = 'manage_ai_logs';

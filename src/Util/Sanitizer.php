@@ -9,6 +9,9 @@ namespace WP_AI_Logger\Util;
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Provides reusable sanitization helpers for plugin data.
+ */
 class Sanitizer {
 
 	/**

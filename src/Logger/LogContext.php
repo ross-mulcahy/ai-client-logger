@@ -9,33 +9,156 @@ namespace WP_AI_Logger\Logger;
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Value object representing a single logged AI request/response cycle.
+ */
 class LogContext {
 
+	/**
+	 * Current user ID.
+	 *
+	 * @var int
+	 */
 	public int $user_id = 0;
+
+	/**
+	 * Current user login.
+	 *
+	 * @var string
+	 */
 	public string $user_login = '';
 
-	/** @var string[] */
+	/**
+	 * Current user role slugs.
+	 *
+	 * @var string[]
+	 */
 	public array $user_roles = [];
 
+	/**
+	 * Requested AI action slug.
+	 *
+	 * @var string
+	 */
 	public string $action = 'unknown';
+
+	/**
+	 * AI provider slug.
+	 *
+	 * @var string
+	 */
 	public string $provider = 'unknown';
+
+	/**
+	 * Model identifier.
+	 *
+	 * @var string
+	 */
 	public string $model = '';
+
+	/**
+	 * Remote result identifier.
+	 *
+	 * @var string
+	 */
 	public string $result_id = '';
+
+	/**
+	 * Normalized prompt text.
+	 *
+	 * @var string
+	 */
 	public string $prompt = '';
+
+	/**
+	 * Normalized response text.
+	 *
+	 * @var string
+	 */
 	public string $response = '';
+
+	/**
+	 * Prompt token count.
+	 *
+	 * @var int
+	 */
 	public int $prompt_tokens = 0;
+
+	/**
+	 * Completion token count.
+	 *
+	 * @var int
+	 */
 	public int $completion_tokens = 0;
+
+	/**
+	 * Reasoning token count when provided by the model.
+	 *
+	 * @var int|null
+	 */
 	public ?int $thought_tokens = null;
+
+	/**
+	 * Total token count.
+	 *
+	 * @var int
+	 */
 	public int $total_tokens = 0;
+
+	/**
+	 * Request duration in milliseconds.
+	 *
+	 * @var int
+	 */
 	public int $duration_ms = 0;
+
+	/**
+	 * Result status.
+	 *
+	 * @var string
+	 */
 	public string $status = 'success';
+
+	/**
+	 * Error code for failed requests.
+	 *
+	 * @var string
+	 */
 	public string $error_code = '';
+
+	/**
+	 * Error message for failed requests.
+	 *
+	 * @var string
+	 */
 	public string $error_message = '';
+
+	/**
+	 * Client IP address when enabled.
+	 *
+	 * @var string
+	 */
 	public string $ip_address = '';
+
+	/**
+	 * Site or blog ID.
+	 *
+	 * @var int
+	 */
 	public int $site_id = 1;
+
+	/**
+	 * Serialized provider response metadata.
+	 *
+	 * @var string
+	 */
 	public string $raw_response = '';
 
-	/** @var string[] */
+	/**
+	 * Feature flags associated with the request.
+	 *
+	 * @var string[]
+	 */
 	public array $feature_flags = [];
 
 	/**
@@ -71,7 +194,7 @@ class LogContext {
 
 		// toText() throws for non-text results (image, audio, video) — that is still a success.
 		try {
-			$context->response = wp_kses_post( $result->toText() );
+			$context->response = sanitize_textarea_field( $result->toText() );
 			$context->status   = 'success';
 		} catch ( \Exception $e ) {
 			$context->response = '';
@@ -80,7 +203,8 @@ class LogContext {
 
 		$context->prompt = self::build_prompt_from_messages( $event->getMessages() );
 
-		$context->raw_response = wp_json_encode( $result->getAdditionalData() ) ?: '';
+		$raw_response          = wp_json_encode( $result->getAdditionalData() );
+		$context->raw_response = false === $raw_response ? '' : $raw_response;
 
 		return $context;
 	}
@@ -126,7 +250,7 @@ class LogContext {
 		}
 
 		try {
-			$context->response = method_exists( $result, 'toText' ) ? wp_kses_post( $result->toText() ) : '';
+			$context->response = method_exists( $result, 'toText' ) ? sanitize_textarea_field( $result->toText() ) : '';
 			$context->status   = 'success';
 		} catch ( \Exception $exception ) {
 			$context->response = '';
@@ -136,7 +260,8 @@ class LogContext {
 		$context->prompt = self::build_prompt_from_messages( $messages );
 
 		if ( method_exists( $result, 'getAdditionalData' ) ) {
-			$context->raw_response = wp_json_encode( $result->getAdditionalData() ) ?: '';
+			$raw_response          = wp_json_encode( $result->getAdditionalData() );
+			$context->raw_response = false === $raw_response ? '' : $raw_response;
 		}
 
 		return $context;
@@ -160,7 +285,7 @@ class LogContext {
 		self::populate_current_user( $context );
 
 		$context->action        = $action ? sanitize_key( $action ) : 'unknown';
-		$context->provider      = $provider_hint !== '' ? sanitize_key( $provider_hint ) : 'unknown';
+		$context->provider      = '' !== $provider_hint ? sanitize_key( $provider_hint ) : 'unknown';
 		$context->status        = 'error';
 		$context->error_code    = sanitize_key( $throwable->getCode() ? (string) $throwable->getCode() : 'prompt_builder_error' );
 		$context->error_message = sanitize_text_field( $throwable->getMessage() );
@@ -202,12 +327,12 @@ class LogContext {
 				}
 
 				$text = $part->getText();
-				if ( $text !== null ) {
+				if ( null !== $text ) {
 					$prompt_parts[] = $text;
 				}
 			}
 		}
 
-		return wp_kses_post( implode( "\n\n", $prompt_parts ) );
+		return sanitize_textarea_field( implode( "\n\n", $prompt_parts ) );
 	}
 }

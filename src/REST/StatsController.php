@@ -11,14 +11,21 @@ defined( 'ABSPATH' ) || exit;
 
 use WP_AI_Logger\Util\Capabilities;
 
+/**
+ * Exposes aggregate AI usage statistics over a custom REST API namespace.
+ */
 class StatsController extends \WP_REST_Controller {
 
 	/**
+	 * REST namespace for stats routes.
+	 *
 	 * @var string
 	 */
 	protected $namespace = 'wp-ai-logger/v1';
 
 	/**
+	 * Base route slug for stats endpoints.
+	 *
 	 * @var string
 	 */
 	protected $rest_base = 'stats';
@@ -97,10 +104,18 @@ class StatsController extends \WP_REST_Controller {
 	 * @return \WP_REST_Response|\WP_Error
 	 */
 	public function get_items( $request ) {
-		$period   = sanitize_key( $request->get_param( 'period' ) ?: '30days' );
-		$group_by = sanitize_key( $request->get_param( 'group_by' ) ?: 'date' );
-		$after    = sanitize_text_field( $request->get_param( 'after' ) ?: '' );
-		$before   = sanitize_text_field( $request->get_param( 'before' ) ?: '' );
+		$period   = sanitize_key( (string) $request->get_param( 'period' ) );
+		$group_by = sanitize_key( (string) $request->get_param( 'group_by' ) );
+		$after    = sanitize_text_field( (string) $request->get_param( 'after' ) );
+		$before   = sanitize_text_field( (string) $request->get_param( 'before' ) );
+
+		if ( '' === $period ) {
+			$period = '30days';
+		}
+
+		if ( '' === $group_by ) {
+			$group_by = 'date';
+		}
 
 		$date_range = $this->resolve_date_range( $period, $after, $before );
 		$cache_key  = 'stats_' . md5( wp_json_encode( [ $date_range, $group_by ] ) );
@@ -129,7 +144,11 @@ class StatsController extends \WP_REST_Controller {
 	 */
 	public function get_user_stats( $request ) {
 		$user_id = absint( $request->get_param( 'user_id' ) );
-		$period  = sanitize_key( $request->get_param( 'period' ) ?: '30days' );
+		$period  = sanitize_key( (string) $request->get_param( 'period' ) );
+
+		if ( '' === $period ) {
+			$period = '30days';
+		}
 
 		$date_range = $this->resolve_date_range( $period, '', '' );
 		$cache_key  = 'user_stats_' . md5( wp_json_encode( [ $user_id, $date_range ] ) );
@@ -142,7 +161,7 @@ class StatsController extends \WP_REST_Controller {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 			$results = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT period_date, provider, model, action,
+					'SELECT period_date, provider, model, action,
 							SUM(call_count) as total_calls,
 							SUM(prompt_tokens) as total_prompt_tokens,
 							SUM(completion_tokens) as total_completion_tokens,
@@ -151,7 +170,7 @@ class StatsController extends \WP_REST_Controller {
 					FROM %i
 					WHERE user_id = %d AND period_date >= %s AND period_date <= %s
 					GROUP BY period_date, provider, model, action
-					ORDER BY period_date DESC",
+					ORDER BY period_date DESC',
 					$table_name,
 					$user_id,
 					$date_range['after'],
@@ -160,7 +179,9 @@ class StatsController extends \WP_REST_Controller {
 				ARRAY_A
 			);
 
-			$results = $results ?: [];
+			if ( ! is_array( $results ) ) {
+				$results = [];
+			}
 
 			/** This filter is documented in src/REST/StatsController.php */
 			$ttl = (int) apply_filters( 'wp_ai_logger/stats_cache_ttl', 900 );
@@ -193,30 +214,47 @@ class StatsController extends \WP_REST_Controller {
 			$group_by = 'date';
 		}
 
-		$group_column = $allowed_groups[ $group_by ];
+			$query = match ( $group_by ) {
+				'date'     => $wpdb->prepare(
+					'SELECT period_date as group_key, SUM(call_count) as total_calls, SUM(prompt_tokens) as total_prompt_tokens, SUM(completion_tokens) as total_completion_tokens, SUM(total_tokens) as total_tokens, SUM(error_count) as total_errors FROM %i WHERE period_date >= %s AND period_date <= %s GROUP BY period_date ORDER BY period_date ASC',
+					$table_name,
+					$date_range['after'],
+					$date_range['before']
+				),
+				'provider' => $wpdb->prepare(
+					'SELECT provider as group_key, SUM(call_count) as total_calls, SUM(prompt_tokens) as total_prompt_tokens, SUM(completion_tokens) as total_completion_tokens, SUM(total_tokens) as total_tokens, SUM(error_count) as total_errors FROM %i WHERE period_date >= %s AND period_date <= %s GROUP BY provider ORDER BY provider ASC',
+					$table_name,
+					$date_range['after'],
+					$date_range['before']
+				),
+				'model'    => $wpdb->prepare(
+					'SELECT model as group_key, SUM(call_count) as total_calls, SUM(prompt_tokens) as total_prompt_tokens, SUM(completion_tokens) as total_completion_tokens, SUM(total_tokens) as total_tokens, SUM(error_count) as total_errors FROM %i WHERE period_date >= %s AND period_date <= %s GROUP BY model ORDER BY model ASC',
+					$table_name,
+					$date_range['after'],
+					$date_range['before']
+				),
+				'action'   => $wpdb->prepare(
+					'SELECT action as group_key, SUM(call_count) as total_calls, SUM(prompt_tokens) as total_prompt_tokens, SUM(completion_tokens) as total_completion_tokens, SUM(total_tokens) as total_tokens, SUM(error_count) as total_errors FROM %i WHERE period_date >= %s AND period_date <= %s GROUP BY action ORDER BY action ASC',
+					$table_name,
+					$date_range['after'],
+					$date_range['before']
+				),
+				'user'     => $wpdb->prepare(
+					'SELECT user_id as group_key, SUM(call_count) as total_calls, SUM(prompt_tokens) as total_prompt_tokens, SUM(completion_tokens) as total_completion_tokens, SUM(total_tokens) as total_tokens, SUM(error_count) as total_errors FROM %i WHERE period_date >= %s AND period_date <= %s GROUP BY user_id ORDER BY user_id ASC',
+					$table_name,
+					$date_range['after'],
+					$date_range['before']
+				),
+			};
 
-		// Build the query using a safe, allowlisted column identifier.
-		// The column name is not user-supplied — it comes from a hardcoded allowlist.
-		$query_template = match ( $group_by ) {
-			'date'     => "SELECT period_date as group_key, SUM(call_count) as total_calls, SUM(prompt_tokens) as total_prompt_tokens, SUM(completion_tokens) as total_completion_tokens, SUM(total_tokens) as total_tokens, SUM(error_count) as total_errors FROM %i WHERE period_date >= %s AND period_date <= %s GROUP BY period_date ORDER BY period_date ASC",
-			'provider' => "SELECT provider as group_key, SUM(call_count) as total_calls, SUM(prompt_tokens) as total_prompt_tokens, SUM(completion_tokens) as total_completion_tokens, SUM(total_tokens) as total_tokens, SUM(error_count) as total_errors FROM %i WHERE period_date >= %s AND period_date <= %s GROUP BY provider ORDER BY provider ASC",
-			'model'    => "SELECT model as group_key, SUM(call_count) as total_calls, SUM(prompt_tokens) as total_prompt_tokens, SUM(completion_tokens) as total_completion_tokens, SUM(total_tokens) as total_tokens, SUM(error_count) as total_errors FROM %i WHERE period_date >= %s AND period_date <= %s GROUP BY model ORDER BY model ASC",
-			'action'   => "SELECT action as group_key, SUM(call_count) as total_calls, SUM(prompt_tokens) as total_prompt_tokens, SUM(completion_tokens) as total_completion_tokens, SUM(total_tokens) as total_tokens, SUM(error_count) as total_errors FROM %i WHERE period_date >= %s AND period_date <= %s GROUP BY action ORDER BY action ASC",
-			'user'     => "SELECT user_id as group_key, SUM(call_count) as total_calls, SUM(prompt_tokens) as total_prompt_tokens, SUM(completion_tokens) as total_completion_tokens, SUM(total_tokens) as total_tokens, SUM(error_count) as total_errors FROM %i WHERE period_date >= %s AND period_date <= %s GROUP BY user_id ORDER BY user_id ASC",
-		};
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Direct stats query against the plugin table.
+			$results = $wpdb->get_results(
+				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $query is fully prepared in the guarded match above.
+				$query,
+				ARRAY_A
+			);
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$results = $wpdb->get_results(
-			$wpdb->prepare(
-				$query_template,
-				$table_name,
-				$date_range['after'],
-				$date_range['before']
-			),
-			ARRAY_A
-		);
-
-		return $results ?: [];
+			return is_array( $results ) ? $results : [];
 	}
 
 	/**
@@ -248,10 +286,10 @@ class StatsController extends \WP_REST_Controller {
 		];
 
 		$days = $days_map[ $period ] ?? 30;
-		$now  = current_time( 'timestamp' );
+		$now  = current_datetime();
 
 		return [
-			'after'  => wp_date( 'Y-m-d', strtotime( "-{$days} days", $now ) ),
+			'after'  => $now->modify( sprintf( '-%d days', $days ) )->format( 'Y-m-d' ),
 			'before' => $today,
 		];
 	}

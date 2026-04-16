@@ -18,8 +18,14 @@ if ( ! class_exists( 'WP_List_Table' ) ) {
 	require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
 }
 
+/**
+ * Renders the admin list table used to browse AI log entries.
+ */
 class LogListTable extends \WP_List_Table {
 
+	/**
+	 * Sets up the AI log list table labels.
+	 */
 	public function __construct() {
 		parent::__construct(
 			[
@@ -258,8 +264,8 @@ class LogListTable extends \WP_List_Table {
 		}
 
 		if ( $user ) {
-			$meta_query = $args['meta_query'] ?? [];
-			$meta_query[] = [
+			$meta_query         = $args['meta_query'] ?? [];
+			$meta_query[]       = [
 				'key'   => '_ai_logger_user_login',
 				'value' => $user,
 			];
@@ -289,7 +295,12 @@ class LogListTable extends \WP_List_Table {
 		echo '<div class="alignleft actions">';
 
 		// Provider filter.
-		$providers = get_terms( [ 'taxonomy' => AIProvider::TAXONOMY, 'hide_empty' => false ] );
+		$providers = get_terms(
+			[
+				'taxonomy'   => AIProvider::TAXONOMY,
+				'hide_empty' => false,
+			]
+		);
 		if ( is_array( $providers ) && ! empty( $providers ) ) {
 			echo '<select name="filter_provider">';
 			echo '<option value="">' . esc_html__( 'All Providers', 'wp-ai-logger' ) . '</option>';
@@ -305,7 +316,12 @@ class LogListTable extends \WP_List_Table {
 		}
 
 		// Action filter.
-		$actions = get_terms( [ 'taxonomy' => AIAction::TAXONOMY, 'hide_empty' => false ] );
+		$actions = get_terms(
+			[
+				'taxonomy'   => AIAction::TAXONOMY,
+				'hide_empty' => false,
+			]
+		);
 		if ( is_array( $actions ) && ! empty( $actions ) ) {
 			echo '<select name="filter_action">';
 			echo '<option value="">' . esc_html__( 'All Actions', 'wp-ai-logger' ) . '</option>';
@@ -497,7 +513,8 @@ class LogListTable extends \WP_List_Table {
 			fputcsv( $output, $row );
 		}
 
-		fclose( $output );
-		wp_die();
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+			fclose( $output );
+			wp_die();
 	}
 }

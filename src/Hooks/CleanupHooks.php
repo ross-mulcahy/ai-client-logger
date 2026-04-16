@@ -12,6 +12,9 @@ defined( 'ABSPATH' ) || exit;
 use WP_AI_Logger\Admin\SettingsPage;
 use WP_AI_Logger\CPT\AILogEntry;
 
+/**
+ * Handles scheduled retention cleanup for log entries and stats.
+ */
 class CleanupHooks {
 
 	/**
@@ -100,7 +103,7 @@ class CleanupHooks {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query(
 			$wpdb->prepare(
-				"DELETE FROM %i WHERE period_date < %s",
+				'DELETE FROM %i WHERE period_date < %s',
 				$table_name,
 				$cutoff_date
 			)

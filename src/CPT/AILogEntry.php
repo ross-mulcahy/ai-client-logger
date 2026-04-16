@@ -9,9 +9,12 @@ namespace WP_AI_Logger\CPT;
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Registers the AI log entry custom post type, status, and meta.
+ */
 class AILogEntry {
 
-	public const POST_TYPE = 'ai_log_entry';
+	public const POST_TYPE   = 'ai_log_entry';
 	public const POST_STATUS = 'ai_log';
 
 	/**
@@ -116,7 +119,7 @@ class AILogEntry {
 				'type'              => 'integer',
 				'single'            => true,
 				'sanitize_callback' => static function ( $value ) {
-					return $value === null ? null : absint( $value );
+					return null === $value ? null : absint( $value );
 				},
 				'show_in_rest'      => true,
 				'auth_callback'     => fn() => current_user_can( 'read_ai_log_entries' ),
@@ -124,14 +127,14 @@ class AILogEntry {
 		);
 
 		$string_meta = [
-			'_ai_logger_user_login'     => 'sanitize_user',
-			'_ai_logger_action'         => 'sanitize_key',
-			'_ai_logger_provider'       => 'sanitize_key',
-			'_ai_logger_model'          => 'sanitize_text_field',
-			'_ai_logger_result_id'      => 'sanitize_text_field',
-			'_ai_logger_status'         => 'sanitize_text_field',
-			'_ai_logger_error_code'     => 'sanitize_text_field',
-			'_ai_logger_error_message'  => 'sanitize_text_field',
+			'_ai_logger_user_login'    => 'sanitize_user',
+			'_ai_logger_action'        => 'sanitize_key',
+			'_ai_logger_provider'      => 'sanitize_key',
+			'_ai_logger_model'         => 'sanitize_text_field',
+			'_ai_logger_result_id'     => 'sanitize_text_field',
+			'_ai_logger_status'        => 'sanitize_text_field',
+			'_ai_logger_error_code'    => 'sanitize_text_field',
+			'_ai_logger_error_message' => 'sanitize_text_field',
 		];
 
 		foreach ( $string_meta as $key => $sanitize ) {
@@ -177,9 +180,9 @@ class AILogEntry {
 
 		// Sensitive meta fields — NOT exposed in default REST responses.
 		$sensitive_meta = [
-			'_ai_logger_prompt'       => 'wp_kses_post',
-			'_ai_logger_response'     => 'wp_kses_post',
-			'_ai_logger_raw_response' => 'sanitize_text_field',
+			'_ai_logger_prompt'       => 'sanitize_textarea_field',
+			'_ai_logger_response'     => 'sanitize_textarea_field',
+			'_ai_logger_raw_response' => 'sanitize_textarea_field',
 		];
 
 		foreach ( $sensitive_meta as $key => $sanitize ) {

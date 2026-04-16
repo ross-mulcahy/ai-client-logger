@@ -1,19 +1,51 @@
 <?xml version="1.0"?>
 <ruleset name="WP AI Logger">
-    <description>PHP_CodeSniffer ruleset for WP AI Logger.</description>
+	<description>PHP_CodeSniffer ruleset for the WP AI Logger plugin.</description>
 
-    <rule ref="WordPress-VIP-Go" />
+	<arg name="basepath" value="."/>
+	<arg name="extensions" value="php"/>
+	<arg name="colors"/>
+	<arg value="sp"/>
+	<config name="testVersion" value="8.1-"/>
 
-    <file>./wp-ai-logger.php</file>
-    <file>./uninstall.php</file>
-    <file>./src/</file>
+	<file>wp-ai-logger.php</file>
+	<file>uninstall.php</file>
+	<file>autoload.php</file>
+	<file>src</file>
 
-    <exclude-pattern>./vendor/*</exclude-pattern>
-    <exclude-pattern>./node_modules/*</exclude-pattern>
-    <exclude-pattern>./assets/build/*</exclude-pattern>
-    <exclude-pattern>./tests/*</exclude-pattern>
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<exclude-pattern>*/node_modules/*</exclude-pattern>
+	<exclude-pattern>*/dist/*</exclude-pattern>
+	<exclude-pattern>*/assets/build/*</exclude-pattern>
 
-    <arg name="extensions" value="php" />
-    <arg name="colors" />
-    <arg value="sp" />
+	<rule ref="WordPress-Core"/>
+	<rule ref="WordPress-Docs"/>
+	<rule ref="WordPress-Extra"/>
+
+	<rule ref="Universal.Arrays.DisallowShortArraySyntax">
+		<exclude name="Universal.Arrays.DisallowShortArraySyntax.Found"/>
+	</rule>
+
+	<rule ref="WordPress.Files.FileName">
+		<exclude name="WordPress.Files.FileName.NotHyphenatedLowercase"/>
+		<exclude name="WordPress.Files.FileName.InvalidClassFileName"/>
+	</rule>
+
+	<rule ref="WordPress.WP.Capabilities">
+		<properties>
+			<property name="custom_capabilities" type="array">
+				<element value="manage_ai_logs"/>
+				<element value="read_ai_log_entries"/>
+				<element value="read_private_ai_log_entries"/>
+				<element value="delete_ai_log_entries"/>
+				<element value="edit_ai_log_entries"/>
+				<element value="edit_others_ai_log_entries"/>
+				<element value="publish_ai_log_entries"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.NamingConventions.ValidHookName.UseUnderscores">
+		<severity>0</severity>
+	</rule>
 </ruleset>

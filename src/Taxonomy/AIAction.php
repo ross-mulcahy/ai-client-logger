@@ -11,6 +11,9 @@ defined( 'ABSPATH' ) || exit;
 
 use WP_AI_Logger\CPT\AILogEntry;
 
+/**
+ * Registers the taxonomy used to classify AI action types.
+ */
 class AIAction {
 
 	public const TAXONOMY = 'ai_action';

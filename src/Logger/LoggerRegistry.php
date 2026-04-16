@@ -9,9 +9,16 @@ namespace WP_AI_Logger\Logger;
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Holds and dispatches to all active loggers.
+ */
 class LoggerRegistry {
 
-	/** @var LoggerInterface[] */
+	/**
+	 * Registered logger instances.
+	 *
+	 * @var LoggerInterface[]
+	 */
 	private array $loggers = [];
 
 	/**

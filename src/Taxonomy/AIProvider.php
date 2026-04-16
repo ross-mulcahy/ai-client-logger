@@ -11,6 +11,9 @@ defined( 'ABSPATH' ) || exit;
 
 use WP_AI_Logger\CPT\AILogEntry;
 
+/**
+ * Registers the taxonomy used to classify AI providers.
+ */
 class AIProvider {
 
 	public const TAXONOMY = 'ai_provider';

@@ -13,18 +13,34 @@ use WP_AI_Logger\Taxonomy\AIProvider;
 use WP_AI_Logger\Taxonomy\AIAction;
 use WP_AI_Logger\Util\Capabilities;
 
+/**
+ * Handles plugin activation tasks such as schema setup and capabilities.
+ */
 class Activator {
 
 	/**
 	 * Run on plugin activation.
+	 *
+	 * @param bool $network_wide Whether the plugin was network-activated.
 	 */
-	public static function activate(): void {
+	public static function activate( bool $network_wide = false ): void {
+		if ( is_multisite() && $network_wide ) {
+			self::run_for_each_site( [ self::class, 'activate_site' ] );
+		} else {
+			self::activate_site();
+		}
+
+		flush_rewrite_rules( false );
+	}
+
+	/**
+	 * Activate the plugin for the current site.
+	 */
+	public static function activate_site(): void {
 		self::create_stats_table();
 		self::seed_taxonomy_terms();
 		self::add_capabilities();
 		self::schedule_cron_events();
-
-		flush_rewrite_rules( false );
 	}
 
 	/**
@@ -104,6 +120,26 @@ class Activator {
 	private static function schedule_cron_events(): void {
 		if ( ! wp_next_scheduled( 'wp_ai_logger_purge_logs' ) ) {
 			wp_schedule_event( time(), 'daily', 'wp_ai_logger_purge_logs' );
+		}
+	}
+
+	/**
+	 * Run a callback across every site in the network.
+	 *
+	 * @param callable $callback Callback to execute per site.
+	 */
+	private static function run_for_each_site( callable $callback ): void {
+		$site_ids = get_sites(
+			[
+				'fields' => 'ids',
+				'number' => 0,
+			]
+		);
+
+		foreach ( $site_ids as $site_id ) {
+			switch_to_blog( (int) $site_id );
+			call_user_func( $callback );
+			restore_current_blog();
 		}
 	}
 }

@@ -11,8 +11,16 @@ defined( 'ABSPATH' ) || exit;
 
 use WP_AI_Logger\Util\Debug;
 
+/**
+ * Boots and wires together the plugin subsystems.
+ */
 final class Plugin {
 
+	/**
+	 * Singleton plugin instance.
+	 *
+	 * @var Plugin|null
+	 */
 	private static ?Plugin $instance = null;
 
 	/**
@@ -36,7 +44,6 @@ final class Plugin {
 				'is_multisite'   => function_exists( 'is_multisite' ) ? is_multisite() : null,
 				'blog_id'        => function_exists( 'get_current_blog_id' ) ? get_current_blog_id() : null,
 				'plugin_version' => defined( 'WP_AI_LOGGER_VERSION' ) ? WP_AI_LOGGER_VERSION : null,
-				'build_tag'      => defined( 'WP_AI_LOGGER_BUILD_TAG' ) ? WP_AI_LOGGER_BUILD_TAG : null,
 			]
 		);
 
@@ -45,6 +52,10 @@ final class Plugin {
 		// Register cache groups for object cache compatibility.
 		if ( function_exists( 'wp_cache_add_global_groups' ) ) {
 			wp_cache_add_global_groups( [ 'wp_ai_logger', 'wp_ai_logger_stats' ] );
+		}
+
+		if ( is_multisite() ) {
+			add_action( 'wp_initialize_site', [ $this, 'initialize_new_site' ], 10, 1 );
 		}
 
 		$registry = new Logger\LoggerRegistry();
@@ -75,6 +86,39 @@ final class Plugin {
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			\WP_CLI::add_command( 'ai-logger', CLI\LogCommand::class );
 		}
+	}
+
+	/**
+	 * Provision plugin data for a newly created multisite blog when network-active.
+	 *
+	 * @param \WP_Site $new_site New site object.
+	 */
+	public function initialize_new_site( \WP_Site $new_site ): void {
+		if ( ! self::is_network_activated() ) {
+			return;
+		}
+
+		switch_to_blog( (int) $new_site->blog_id );
+		Activator::activate_site();
+		restore_current_blog();
+	}
+
+	/**
+	 * Determine whether the plugin is currently network-activated.
+	 *
+	 * @return bool
+	 */
+	private static function is_network_activated(): bool {
+		if ( ! is_multisite() ) {
+			return false;
+		}
+
+		if ( ! function_exists( 'is_plugin_active_for_network' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+
+		return function_exists( 'is_plugin_active_for_network' )
+			&& is_plugin_active_for_network( plugin_basename( WP_AI_LOGGER_DIR . 'wp-ai-logger.php' ) );
 	}
 
 	/**

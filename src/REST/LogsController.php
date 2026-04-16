@@ -12,6 +12,9 @@ defined( 'ABSPATH' ) || exit;
 use WP_AI_Logger\CPT\AILogEntry;
 use WP_AI_Logger\Util\Capabilities;
 
+/**
+ * Exposes AI log entries over the WordPress REST API.
+ */
 class LogsController extends \WP_REST_Posts_Controller {
 
 	/**
@@ -31,6 +34,9 @@ class LogsController extends \WP_REST_Posts_Controller {
 	 */
 	private bool $initialized = false;
 
+	/**
+	 * Sets the REST namespace and base before the CPT exists.
+	 */
 	public function __construct() {
 		$this->namespace = 'wp/v2';
 		$this->rest_base = 'ai-logs';

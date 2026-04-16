@@ -62,47 +62,47 @@ class LogCommand extends \WP_CLI_Command {
 				'order'          => 'DESC',
 			];
 
-		if ( $provider ) {
-			$query_args['tax_query'] = [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+			if ( $provider ) {
+				$query_args['tax_query'] = [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
 				[
 					'taxonomy' => 'ai_provider',
 					'field'    => 'slug',
 					'terms'    => $provider,
 				],
-			];
-		}
+				];
+			}
 
-		if ( $status ) {
-			$query_args['meta_query'] = [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+			if ( $status ) {
+				$query_args['meta_query'] = [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 				[
 					'key'   => '_ai_logger_status',
 					'value' => $status,
 				],
-			];
-		}
+				];
+			}
 
-		$query = new \WP_Query( $query_args );
-		$items = [];
+			$query = new \WP_Query( $query_args );
+			$items = [];
 
-		foreach ( $query->posts as $post ) {
-			$items[] = [
-				'ID'       => $post->ID,
-				'Date'     => get_the_date( 'Y-m-d H:i:s', $post ),
-				'User'     => get_post_meta( $post->ID, '_ai_logger_user_login', true ),
-				'Provider' => get_post_meta( $post->ID, '_ai_logger_provider', true ),
-				'Model'    => get_post_meta( $post->ID, '_ai_logger_model', true ),
-				'Action'   => get_post_meta( $post->ID, '_ai_logger_action', true ),
-				'Tokens'   => get_post_meta( $post->ID, '_ai_logger_total_tokens', true ),
-				'Status'   => get_post_meta( $post->ID, '_ai_logger_status', true ),
-			];
-		}
+			foreach ( $query->posts as $post ) {
+				$items[] = [
+					'ID'       => $post->ID,
+					'Date'     => get_the_date( 'Y-m-d H:i:s', $post ),
+					'User'     => get_post_meta( $post->ID, '_ai_logger_user_login', true ),
+					'Provider' => get_post_meta( $post->ID, '_ai_logger_provider', true ),
+					'Model'    => get_post_meta( $post->ID, '_ai_logger_model', true ),
+					'Action'   => get_post_meta( $post->ID, '_ai_logger_action', true ),
+					'Tokens'   => get_post_meta( $post->ID, '_ai_logger_total_tokens', true ),
+					'Status'   => get_post_meta( $post->ID, '_ai_logger_status', true ),
+				];
+			}
 
-		if ( empty( $items ) ) {
-			\WP_CLI::warning( 'No log entries found.' );
-			return;
-		}
+			if ( empty( $items ) ) {
+				\WP_CLI::warning( 'No log entries found.' );
+				return;
+			}
 
-		\WP_CLI\Utils\format_items( $format, $items, array_keys( $items[0] ) );
+			\WP_CLI\Utils\format_items( $format, $items, array_keys( $items[0] ) );
 	}
 
 	/**
@@ -163,22 +163,30 @@ class LogCommand extends \WP_CLI_Command {
 			$group_by = 'date';
 		}
 
-		// Use static query per group dimension to avoid column interpolation.
-		$query_template = match ( $group_by ) {
-			'date'     => "SELECT period_date as `Group`, SUM(call_count) as Calls, SUM(prompt_tokens) as `Prompt Tokens`, SUM(completion_tokens) as `Completion Tokens`, SUM(total_tokens) as `Total Tokens`, SUM(error_count) as Errors FROM %i WHERE period_date >= %s GROUP BY period_date ORDER BY period_date ASC",
-			'provider' => "SELECT provider as `Group`, SUM(call_count) as Calls, SUM(prompt_tokens) as `Prompt Tokens`, SUM(completion_tokens) as `Completion Tokens`, SUM(total_tokens) as `Total Tokens`, SUM(error_count) as Errors FROM %i WHERE period_date >= %s GROUP BY provider ORDER BY provider ASC",
-			'model'    => "SELECT model as `Group`, SUM(call_count) as Calls, SUM(prompt_tokens) as `Prompt Tokens`, SUM(completion_tokens) as `Completion Tokens`, SUM(total_tokens) as `Total Tokens`, SUM(error_count) as Errors FROM %i WHERE period_date >= %s GROUP BY model ORDER BY model ASC",
-		};
+			$query = match ( $group_by ) {
+				'date'     => $wpdb->prepare(
+					'SELECT period_date as `Group`, SUM(call_count) as Calls, SUM(prompt_tokens) as `Prompt Tokens`, SUM(completion_tokens) as `Completion Tokens`, SUM(total_tokens) as `Total Tokens`, SUM(error_count) as Errors FROM %i WHERE period_date >= %s GROUP BY period_date ORDER BY period_date ASC',
+					$table_name,
+					$after_date
+				),
+				'provider' => $wpdb->prepare(
+					'SELECT provider as `Group`, SUM(call_count) as Calls, SUM(prompt_tokens) as `Prompt Tokens`, SUM(completion_tokens) as `Completion Tokens`, SUM(total_tokens) as `Total Tokens`, SUM(error_count) as Errors FROM %i WHERE period_date >= %s GROUP BY provider ORDER BY provider ASC',
+					$table_name,
+					$after_date
+				),
+				'model'    => $wpdb->prepare(
+					'SELECT model as `Group`, SUM(call_count) as Calls, SUM(prompt_tokens) as `Prompt Tokens`, SUM(completion_tokens) as `Completion Tokens`, SUM(total_tokens) as `Total Tokens`, SUM(error_count) as Errors FROM %i WHERE period_date >= %s GROUP BY model ORDER BY model ASC',
+					$table_name,
+					$after_date
+				),
+			};
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$results = $wpdb->get_results(
-			$wpdb->prepare(
-				$query_template,
-				$table_name,
-				$after_date
-			),
-			ARRAY_A
-		);
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Direct stats query against the plugin table.
+			$results = $wpdb->get_results(
+				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $query is fully prepared in the guarded match above.
+				$query,
+				ARRAY_A
+			);
 
 		if ( empty( $results ) ) {
 			\WP_CLI::warning( 'No stats found for the specified period.' );
@@ -230,9 +238,9 @@ class LogCommand extends \WP_CLI_Command {
 					],
 					'posts_per_page' => -1,
 					'fields'         => 'ids',
-				'no_found_rows'  => true,
-			]
-		);
+					'no_found_rows'  => true,
+				]
+			);
 
 		$count = count( $query->posts );
 
@@ -299,63 +307,65 @@ class LogCommand extends \WP_CLI_Command {
 				'order'          => 'DESC',
 			];
 
-		if ( $provider ) {
-			$query_args['tax_query'] = [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+			if ( $provider ) {
+				$query_args['tax_query'] = [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
 				[
 					'taxonomy' => 'ai_provider',
 					'field'    => 'slug',
 					'terms'    => $provider,
 				],
-			];
-		}
+				];
+			}
 
-		$date_query = [];
-		if ( $after ) {
-			$date_query[] = [
-				'after'     => $after,
-				'inclusive' => true,
-			];
-		}
-		if ( $before ) {
-			$date_query[] = [
-				'before'    => $before,
-				'inclusive' => true,
-			];
-		}
-		if ( ! empty( $date_query ) ) {
-			$query_args['date_query'] = $date_query;
-		}
+			$date_query = [];
+			if ( $after ) {
+				$date_query[] = [
+					'after'     => $after,
+					'inclusive' => true,
+				];
+			}
+			if ( $before ) {
+				$date_query[] = [
+					'before'    => $before,
+					'inclusive' => true,
+				];
+			}
+			if ( ! empty( $date_query ) ) {
+				$query_args['date_query'] = $date_query;
+			}
 
-		$query = new \WP_Query( $query_args );
+			$query = new \WP_Query( $query_args );
 
-		$file = fopen( $output, 'w' );
-		if ( ! $file ) {
-			\WP_CLI::error( sprintf( 'Could not open file for writing: %s', $output ) );
-		}
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+			$file = fopen( $output, 'w' );
+			if ( ! $file ) {
+				\WP_CLI::error( sprintf( 'Could not open file for writing: %s', $output ) );
+			}
 
-		$headers = [ 'ID', 'Date', 'User', 'Provider', 'Model', 'Action', 'Prompt Tokens', 'Completion Tokens', 'Thought Tokens', 'Total Tokens', 'Duration (ms)', 'Status', 'Error Code' ];
-		fputcsv( $file, $headers );
+			$headers = [ 'ID', 'Date', 'User', 'Provider', 'Model', 'Action', 'Prompt Tokens', 'Completion Tokens', 'Thought Tokens', 'Total Tokens', 'Duration (ms)', 'Status', 'Error Code' ];
+			fputcsv( $file, $headers );
 
-		foreach ( $query->posts as $post ) {
-			$row = [
-				$post->ID,
-				get_the_date( 'Y-m-d H:i:s', $post ),
-				get_post_meta( $post->ID, '_ai_logger_user_login', true ),
-				get_post_meta( $post->ID, '_ai_logger_provider', true ),
-				get_post_meta( $post->ID, '_ai_logger_model', true ),
-				get_post_meta( $post->ID, '_ai_logger_action', true ),
-				get_post_meta( $post->ID, '_ai_logger_prompt_tokens', true ),
-				get_post_meta( $post->ID, '_ai_logger_completion_tokens', true ),
-				get_post_meta( $post->ID, '_ai_logger_thought_tokens', true ) ?? '',
-				get_post_meta( $post->ID, '_ai_logger_total_tokens', true ),
-				get_post_meta( $post->ID, '_ai_logger_duration_ms', true ),
-				get_post_meta( $post->ID, '_ai_logger_status', true ),
-				get_post_meta( $post->ID, '_ai_logger_error_code', true ),
-			];
-			fputcsv( $file, $row );
-		}
+			foreach ( $query->posts as $post ) {
+				$row = [
+					$post->ID,
+					get_the_date( 'Y-m-d H:i:s', $post ),
+					get_post_meta( $post->ID, '_ai_logger_user_login', true ),
+					get_post_meta( $post->ID, '_ai_logger_provider', true ),
+					get_post_meta( $post->ID, '_ai_logger_model', true ),
+					get_post_meta( $post->ID, '_ai_logger_action', true ),
+					get_post_meta( $post->ID, '_ai_logger_prompt_tokens', true ),
+					get_post_meta( $post->ID, '_ai_logger_completion_tokens', true ),
+					get_post_meta( $post->ID, '_ai_logger_thought_tokens', true ) ?? '',
+					get_post_meta( $post->ID, '_ai_logger_total_tokens', true ),
+					get_post_meta( $post->ID, '_ai_logger_duration_ms', true ),
+					get_post_meta( $post->ID, '_ai_logger_status', true ),
+					get_post_meta( $post->ID, '_ai_logger_error_code', true ),
+				];
+				fputcsv( $file, $row );
+			}
 
-		fclose( $file );
-		\WP_CLI::success( sprintf( 'Exported %d entries to %s', count( $query->posts ), $output ) );
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+			fclose( $file );
+			\WP_CLI::success( sprintf( 'Exported %d entries to %s', count( $query->posts ), $output ) );
 	}
 }

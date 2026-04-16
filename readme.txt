@@ -1,10 +1,10 @@
 === WP AI Logger ===
-Contributors: solutions-engineering
+Contributors: mulcahyross
 Tags: ai, logging, audit, openai, anthropic
 Requires at least: 6.9
 Tested up to: 6.9
 Requires PHP: 8.1
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,9 @@ No. Your release zip should include the plugin runtime files only. Development-o
 3. Configure settings under Settings > AI Logger
 
 == Changelog ==
+
+= 1.0.1 =
+* Submission-readiness, multisite lifecycle, and logging hardening fixes.
 
 = 1.0.0 =
 * Initial release

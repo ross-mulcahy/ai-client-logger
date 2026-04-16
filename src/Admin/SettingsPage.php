@@ -11,6 +11,9 @@ defined( 'ABSPATH' ) || exit;
 
 use WP_AI_Logger\Util\Capabilities;
 
+/**
+ * Registers plugin admin pages, settings, and dashboard integrations.
+ */
 class SettingsPage {
 
 	private const OPTION_NAME   = 'wp_ai_logger_settings';
@@ -317,6 +320,8 @@ class SettingsPage {
 	 * @param array $args Field arguments.
 	 */
 	public function render_retention_field( array $args ): void {
+		unset( $args );
+
 		$settings = self::get_settings();
 		$current  = (int) ( $settings['retention_days'] ?? 90 );
 
@@ -331,12 +336,12 @@ class SettingsPage {
 
 		printf( '<select name="%s[retention_days]">', esc_attr( self::OPTION_NAME ) );
 		foreach ( $allowed_retention as $value => $label ) {
-			printf(
-				'<option value="%d"%s>%s</option>',
-				$value,
-				selected( $current, $value, false ),
-				esc_html( $label )
-			);
+				printf(
+					'<option value="%d"%s>%s</option>',
+					absint( $value ),
+					selected( $current, $value, false ),
+					esc_html( $label )
+				);
 		}
 		echo '</select>';
 	}
@@ -430,11 +435,15 @@ class SettingsPage {
 			);
 		}
 
-		wp_localize_script( 'wp-ai-logger-admin', 'wpAiLoggerAdmin', [
-			'i18n' => [
-				'confirmIpLogging' => esc_html__( 'Enabling IP address logging may have privacy implications. Are you sure?', 'wp-ai-logger' ),
-			],
-		] );
+		wp_localize_script(
+			'wp-ai-logger-admin',
+			'wpAiLoggerAdmin',
+			[
+				'i18n' => [
+					'confirmIpLogging' => esc_html__( 'Enabling IP address logging may have privacy implications. Are you sure?', 'wp-ai-logger' ),
+				],
+			]
+		);
 
 		// Dashboard widget script.
 		if ( 'index.php' === $hook_suffix ) {
@@ -458,18 +467,22 @@ class SettingsPage {
 				true
 			);
 
-			wp_localize_script( 'wp-ai-logger-dashboard-widget', 'wpAiLoggerWidget', [
-				'statsUrl' => esc_url_raw( $this->get_dashboard_stats_url( (int) $settings['dashboard_widget_days'] ) ),
-				'nonce'    => wp_create_nonce( 'wp_rest' ),
-				'i18n'     => [
-					'noData'         => esc_html__( 'No data available.', 'wp-ai-logger' ),
-					'failedToLoad'   => esc_html__( 'Failed to load stats.', 'wp-ai-logger' ),
-					'apiCalls'       => esc_html__( 'API Calls', 'wp-ai-logger' ),
-					'totalTokens'    => esc_html__( 'Total Tokens', 'wp-ai-logger' ),
-					'callsAxisLabel' => esc_html__( 'Calls', 'wp-ai-logger' ),
-					'tokensAxisLabel' => esc_html__( 'Tokens', 'wp-ai-logger' ),
-				],
-			] );
+			wp_localize_script(
+				'wp-ai-logger-dashboard-widget',
+				'wpAiLoggerWidget',
+				[
+					'statsUrl' => esc_url_raw( $this->get_dashboard_stats_url( (int) $settings['dashboard_widget_days'] ) ),
+					'nonce'    => wp_create_nonce( 'wp_rest' ),
+					'i18n'     => [
+						'noData'          => esc_html__( 'No data available.', 'wp-ai-logger' ),
+						'failedToLoad'    => esc_html__( 'Failed to load stats.', 'wp-ai-logger' ),
+						'apiCalls'        => esc_html__( 'API Calls', 'wp-ai-logger' ),
+						'totalTokens'     => esc_html__( 'Total Tokens', 'wp-ai-logger' ),
+						'callsAxisLabel'  => esc_html__( 'Calls', 'wp-ai-logger' ),
+						'tokensAxisLabel' => esc_html__( 'Tokens', 'wp-ai-logger' ),
+					],
+				]
+			);
 		}
 	}
 
@@ -508,8 +521,9 @@ class SettingsPage {
 	 */
 	private function get_dashboard_stats_url( int $days ): string {
 		$days   = max( 1, min( 365, $days ) );
-		$before = wp_date( 'Y-m-d' );
-		$after  = wp_date( 'Y-m-d', strtotime( "-{$days} days", current_time( 'timestamp' ) ) );
+		$now    = current_datetime();
+		$before = $now->format( 'Y-m-d' );
+		$after  = $now->modify( sprintf( '-%d days', $days ) )->format( 'Y-m-d' );
 
 		return add_query_arg(
 			[

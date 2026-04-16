@@ -13,11 +13,21 @@ use WP_AI_Logger\Logger\LoggerRegistry;
 use WP_AI_Logger\Logger\LogContext;
 use WP_AI_Logger\Util\Debug;
 
+/**
+ * Proxy around legacy prompt builders that logs results when SDK events are unavailable.
+ */
 class LegacyPromptBuilderProxy extends \WordPress\AiClient\Builders\PromptBuilder {
 
+	/**
+	 * Logger registry used to persist results.
+	 *
+	 * @var LoggerRegistry
+	 */
 	private LoggerRegistry $logger_registry;
 
 	/**
+	 * Create the legacy prompt builder proxy.
+	 *
 	 * @param \WordPress\AiClient\Providers\ProviderRegistry $provider_registry Provider registry.
 	 * @param LoggerRegistry                                 $logger_registry   Logger registry.
 	 */
@@ -32,17 +42,23 @@ class LegacyPromptBuilderProxy extends \WordPress\AiClient\Builders\PromptBuilde
 	 * @param \WordPress\AiClient\Builders\PromptBuilder $builder         Existing prompt builder.
 	 * @param LoggerRegistry                             $logger_registry Logger registry.
 	 * @return self
+	 *
+	 * @throws \ReflectionException When required builder properties cannot be read.
 	 */
 	public static function from_builder( \WordPress\AiClient\Builders\PromptBuilder $builder, LoggerRegistry $logger_registry ): self {
 		$registry = self::get_private_property_value( $builder, 'registry' );
 		$proxy    = new self( $registry, $logger_registry );
 
-		$proxy->messages              = $builder->messages;
-		$proxy->model                 = $builder->model;
-		$proxy->modelPreferenceKeys   = $builder->modelPreferenceKeys;
+		$proxy->messages = $builder->messages;
+		$proxy->model    = $builder->model;
+		// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Upstream SDK property name.
+		$proxy->modelPreferenceKeys = $builder->modelPreferenceKeys;
+		// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Upstream SDK property name.
 		$proxy->providerIdOrClassName = $builder->providerIdOrClassName;
-		$proxy->modelConfig           = $builder->modelConfig;
-		$proxy->requestOptions        = $builder->requestOptions;
+		// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Upstream SDK property name.
+		$proxy->modelConfig = $builder->modelConfig;
+		// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Upstream SDK property name.
+		$proxy->requestOptions = $builder->requestOptions;
 
 		return $proxy;
 	}
@@ -52,6 +68,8 @@ class LegacyPromptBuilderProxy extends \WordPress\AiClient\Builders\PromptBuilde
 	 *
 	 * @param \WordPress\AiClient\Providers\Models\Enums\CapabilityEnum|null $capability Requested capability.
 	 * @return \WordPress\AiClient\Results\DTO\GenerativeAiResult
+	 *
+	 * @throws \Throwable Re-throws any provider exception after logging it.
 	 */
 	public function generateResult( ?\WordPress\AiClient\Providers\Models\Enums\CapabilityEnum $capability = null ): \WordPress\AiClient\Results\DTO\GenerativeAiResult {
 		$start = microtime( true );
@@ -91,6 +109,7 @@ class LegacyPromptBuilderProxy extends \WordPress\AiClient\Builders\PromptBuilde
 			$context     = LogContext::from_legacy_error(
 				$this->messages,
 				$capability ? $capability->value : null,
+				// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Upstream SDK property name.
 				(string) ( $this->providerIdOrClassName ?? '' ),
 				$throwable,
 				$duration_ms
@@ -115,12 +134,14 @@ class LegacyPromptBuilderProxy extends \WordPress\AiClient\Builders\PromptBuilde
 	/**
 	 * Read a private property value from an object.
 	 *
-	 * @param object $object        Object to inspect.
+	 * @param object $target_object Object to inspect.
 	 * @param string $property_name Property name.
 	 * @return mixed
+	 *
+	 * @throws \ReflectionException When the property cannot be found.
 	 */
-	private static function get_private_property_value( object $object, string $property_name ) {
-		$reflection = new \ReflectionObject( $object );
+	private static function get_private_property_value( object $target_object, string $property_name ) {
+		$reflection = new \ReflectionObject( $target_object );
 
 		while ( $reflection ) {
 			if ( $reflection->hasProperty( $property_name ) ) {
@@ -129,12 +150,12 @@ class LegacyPromptBuilderProxy extends \WordPress\AiClient\Builders\PromptBuilde
 					$property->setAccessible( true );
 				}
 
-				return $property->getValue( $object );
+				return $property->getValue( $target_object );
 			}
 
 			$reflection = $reflection->getParentClass();
 		}
 
-		throw new \ReflectionException( sprintf( 'Property %s not found.', $property_name ) );
+		throw new \ReflectionException( sprintf( 'Property %s not found.', esc_html( $property_name ) ) );
 	}
 }

@@ -9,6 +9,9 @@ namespace WP_AI_Logger\Util;
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Emits optional diagnostic breadcrumbs for runtime troubleshooting.
+ */
 class Debug {
 
 	/**
@@ -19,7 +22,7 @@ class Debug {
 	public static function enabled(): bool {
 		$enabled = defined( 'WP_AI_LOGGER_DEBUG' )
 			? (bool) WP_AI_LOGGER_DEBUG
-			: true;
+			: ( defined( 'WP_DEBUG' ) && WP_DEBUG );
 
 		if ( function_exists( 'apply_filters' ) ) {
 			$enabled = (bool) apply_filters( 'wp_ai_logger/debug_enabled', $enabled );
@@ -46,11 +49,26 @@ class Debug {
 			$payload = array_merge( $payload, self::normalize_array( $context ) );
 		}
 
-		$message = function_exists( 'wp_json_encode' )
-			? wp_json_encode( $payload )
-			: json_encode( $payload );
+		$message = self::encode_payload( $payload );
 
 		error_log( 'WP AI Logger: ' . $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+	}
+
+	/**
+	 * Encode a normalized payload for logging.
+	 *
+	 * @param array $payload Normalized payload.
+	 * @return string
+	 */
+	private static function encode_payload( array $payload ): string {
+		if ( function_exists( 'wp_json_encode' ) ) {
+			$message = wp_json_encode( $payload );
+		} else {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- WordPress helpers are unavailable in isolated unit tests.
+			$message = json_encode( $payload );
+		}
+
+		return false === $message ? '' : $message;
 	}
 
 	/**
