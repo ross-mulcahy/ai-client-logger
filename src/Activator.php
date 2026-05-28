@@ -44,37 +44,78 @@ class Activator {
 	}
 
 	/**
-	 * Create the ai_logger_stats table via dbDelta.
+	 * Create or update the ai_logger_stats table.
 	 */
 	private static function create_stats_table(): void {
 		global $wpdb;
 
-		$table_name      = $wpdb->prefix . 'ai_logger_stats';
-		$charset_collate = $wpdb->get_charset_collate();
+		$table_name = $wpdb->prefix . 'ai_logger_stats';
+		$sql        = self::get_stats_table_schema_sql( $table_name );
 
-		$sql = "CREATE TABLE {$table_name} (
-			id            BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-			period_date   DATE           NOT NULL,
-			provider      VARCHAR(100)   NOT NULL DEFAULT '',
-			model         VARCHAR(100)   NOT NULL DEFAULT '',
-			action        VARCHAR(100)   NOT NULL DEFAULT '',
-			user_id       BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
-			call_count    INT UNSIGNED   NOT NULL DEFAULT 0,
-			prompt_tokens BIGINT UNSIGNED NOT NULL DEFAULT 0,
-			completion_tokens BIGINT UNSIGNED NOT NULL DEFAULT 0,
-			total_tokens  BIGINT UNSIGNED NOT NULL DEFAULT 0,
-			error_count   INT UNSIGNED   NOT NULL DEFAULT 0,
-			PRIMARY KEY   (id),
-			UNIQUE KEY    period_provider_model_action_user (period_date, provider(50), model(50), action(50), user_id),
-			KEY           idx_period_date (period_date),
-			KEY           idx_user_id (user_id),
-			KEY           idx_provider (provider)
-		) {$charset_collate};";
+		if ( ! self::stats_table_exists( $table_name ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Schema SQL is generated from the trusted table prefix and static column definitions.
+			$create_result = $wpdb->query( str_replace( 'CREATE TABLE', 'CREATE TABLE IF NOT EXISTS', $sql ) );
+
+			if ( false !== $create_result && self::stats_table_exists( $table_name ) ) {
+				update_option( 'wp_ai_logger_db_version', '1.0.0' );
+			}
+
+			return;
+		}
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( $sql );
 
 		update_option( 'wp_ai_logger_db_version', '1.0.0' );
+	}
+
+	/**
+	 * Build the stats table schema SQL.
+	 *
+	 * @param string $table_name Stats table name.
+	 * @return string
+	 */
+	private static function get_stats_table_schema_sql( string $table_name ): string {
+		global $wpdb;
+
+		$charset_collate = $wpdb->get_charset_collate();
+
+		return "CREATE TABLE {$table_name} (
+			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+			period_date DATE NOT NULL,
+			provider VARCHAR(100) NOT NULL DEFAULT '',
+			model VARCHAR(100) NOT NULL DEFAULT '',
+			action VARCHAR(100) NOT NULL DEFAULT '',
+			user_id BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
+			call_count INT UNSIGNED NOT NULL DEFAULT 0,
+			prompt_tokens BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			completion_tokens BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			total_tokens BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			error_count INT UNSIGNED NOT NULL DEFAULT 0,
+			PRIMARY KEY (id),
+			UNIQUE KEY period_provider_model_action_user (period_date, provider(50), model(50), action(50), user_id),
+			KEY idx_period_date (period_date),
+			KEY idx_user_id (user_id),
+			KEY idx_provider (provider)
+		) {$charset_collate};";
+	}
+
+	/**
+	 * Check whether the stats table already exists without triggering DESCRIBE.
+	 *
+	 * @param string $table_name Stats table name.
+	 * @return bool
+	 */
+	private static function stats_table_exists( string $table_name ): bool {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return $table_name === $wpdb->get_var(
+			$wpdb->prepare(
+				'SHOW TABLES LIKE %s',
+				$wpdb->esc_like( $table_name )
+			)
+		);
 	}
 
 	/**

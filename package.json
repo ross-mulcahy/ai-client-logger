@@ -1,6 +1,6 @@
 {
     "name": "wp-ai-logger",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "WP AI Logger assets build",
     "private": true,
     "scripts": {
