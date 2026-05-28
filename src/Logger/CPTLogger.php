@@ -21,6 +21,13 @@ use WP_AI_Logger\Util\Debug;
 class CPTLogger implements LoggerInterface {
 
 	/**
+	 * Whether the stats table has been checked during the current request.
+	 *
+	 * @var bool
+	 */
+	private static bool $stats_table_checked = false;
+
+	/**
 	 * {@inheritDoc}
 	 */
 	public function is_available(): bool {
@@ -261,6 +268,11 @@ class CPTLogger implements LoggerInterface {
 	 */
 	private function upsert_stats( LogContext $context ): void {
 		global $wpdb;
+
+		if ( ! self::$stats_table_checked ) {
+			\WP_AI_Logger\Activator::ensure_stats_table();
+			self::$stats_table_checked = true;
+		}
 
 		$table_name  = $wpdb->prefix . 'ai_logger_stats';
 		$error_count = 'error' === $context->status ? 1 : 0;

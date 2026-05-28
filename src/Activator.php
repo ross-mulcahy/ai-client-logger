@@ -44,6 +44,21 @@ class Activator {
 	}
 
 	/**
+	 * Ensure the ai_logger_stats table exists for the current site.
+	 */
+	public static function ensure_stats_table(): void {
+		global $wpdb;
+
+		$table_name = $wpdb->prefix . 'ai_logger_stats';
+
+		if ( self::stats_table_exists( $table_name ) ) {
+			return;
+		}
+
+		self::create_missing_stats_table( $table_name );
+	}
+
+	/**
 	 * Create or update the ai_logger_stats table.
 	 */
 	private static function create_stats_table(): void {
@@ -53,13 +68,7 @@ class Activator {
 		$sql        = self::get_stats_table_schema_sql( $table_name );
 
 		if ( ! self::stats_table_exists( $table_name ) ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Schema SQL is generated from the trusted table prefix and static column definitions.
-			$create_result = $wpdb->query( str_replace( 'CREATE TABLE', 'CREATE TABLE IF NOT EXISTS', $sql ) );
-
-			if ( false !== $create_result && self::stats_table_exists( $table_name ) ) {
-				update_option( 'wp_ai_logger_db_version', '1.0.0' );
-			}
-
+			self::create_missing_stats_table( $table_name );
 			return;
 		}
 
@@ -67,6 +76,24 @@ class Activator {
 		dbDelta( $sql );
 
 		update_option( 'wp_ai_logger_db_version', '1.0.0' );
+	}
+
+	/**
+	 * Create the stats table only when it is absent.
+	 *
+	 * @param string $table_name Stats table name.
+	 */
+	private static function create_missing_stats_table( string $table_name ): void {
+		global $wpdb;
+
+		$sql = self::get_stats_table_schema_sql( $table_name );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Schema SQL is generated from the trusted table prefix and static column definitions.
+		$create_result = $wpdb->query( str_replace( 'CREATE TABLE', 'CREATE TABLE IF NOT EXISTS', $sql ) );
+
+		if ( false !== $create_result && self::stats_table_exists( $table_name ) ) {
+			update_option( 'wp_ai_logger_db_version', '1.0.0' );
+		}
 	}
 
 	/**

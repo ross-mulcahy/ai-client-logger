@@ -37,7 +37,7 @@ class SettingsPage {
 	}
 
 	/**
-	 * Add the settings page under Settings menu.
+	 * Add admin menu pages.
 	 */
 	public function add_menu(): void {
 		add_options_page(
@@ -48,8 +48,7 @@ class SettingsPage {
 			[ $this, 'render_settings_page' ]
 		);
 
-		$log_page_hook = add_submenu_page(
-			'options-general.php',
+		$log_page_hook = add_management_page(
 			__( 'AI Logs', 'wp-ai-logger' ),
 			__( 'AI Logs', 'wp-ai-logger' ),
 			Capabilities::READ_AI_LOG_ENTRIES,
@@ -295,7 +294,7 @@ class SettingsPage {
 	public static function get_log_view_url( array $args = [] ): string {
 		return add_query_arg(
 			$args,
-			admin_url( 'options-general.php?page=' . self::LOG_VIEW_SLUG )
+			admin_url( 'tools.php?page=' . self::LOG_VIEW_SLUG )
 		);
 	}
 
@@ -426,7 +425,7 @@ class SettingsPage {
 	public function enqueue_admin_assets( string $hook_suffix ): void {
 		$plugin_pages = [
 			'settings_page_' . self::MENU_SLUG,
-			'settings_page_' . self::LOG_VIEW_SLUG,
+			'tools_page_' . self::LOG_VIEW_SLUG,
 			'index.php', // Dashboard.
 		];
 

@@ -39,7 +39,7 @@ Every AI Client interaction is automatically logged with:
 
 ### Log Viewer
 
-**Settings > AI Logs** — browse, filter, sort, and export log entries:
+**Tools > AI Logs** — browse, filter, sort, and export log entries:
 
 - Filter by provider, action, status, user
 - Sort by any column

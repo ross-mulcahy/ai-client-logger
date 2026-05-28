@@ -9,6 +9,7 @@ namespace WP_AI_Logger\REST;
 
 defined( 'ABSPATH' ) || exit;
 
+use WP_AI_Logger\CPT\AILogEntry;
 use WP_AI_Logger\Util\Capabilities;
 
 /**
@@ -118,7 +119,7 @@ class StatsController extends \WP_REST_Controller {
 		}
 
 		$date_range = $this->resolve_date_range( $period, $after, $before );
-		$cache_key  = 'stats_' . get_current_blog_id() . '_' . md5( wp_json_encode( [ $date_range, $group_by ] ) );
+		$cache_key  = 'stats_' . get_current_blog_id() . '_' . md5( wp_json_encode( [ WP_AI_LOGGER_VERSION, $date_range, $group_by ] ) );
 		$results    = wp_cache_get( $cache_key, 'wp_ai_logger_stats' );
 
 		if ( false === $results ) {
@@ -151,37 +152,11 @@ class StatsController extends \WP_REST_Controller {
 		}
 
 		$date_range = $this->resolve_date_range( $period, '', '' );
-		$cache_key  = 'user_stats_' . get_current_blog_id() . '_' . md5( wp_json_encode( [ $user_id, $date_range ] ) );
+		$cache_key  = 'user_stats_' . get_current_blog_id() . '_' . md5( wp_json_encode( [ WP_AI_LOGGER_VERSION, $user_id, $date_range ] ) );
 		$results    = wp_cache_get( $cache_key, 'wp_ai_logger_stats' );
 
 		if ( false === $results ) {
-			global $wpdb;
-			$table_name = $wpdb->prefix . 'ai_logger_stats';
-
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-			$results = $wpdb->get_results(
-				$wpdb->prepare(
-					'SELECT period_date, provider, model, action,
-							SUM(call_count) as total_calls,
-							SUM(prompt_tokens) as total_prompt_tokens,
-							SUM(completion_tokens) as total_completion_tokens,
-							SUM(total_tokens) as total_tokens,
-							SUM(error_count) as total_errors
-					FROM %i
-					WHERE user_id = %d AND period_date >= %s AND period_date <= %s
-					GROUP BY period_date, provider, model, action
-					ORDER BY period_date DESC',
-					$table_name,
-					$user_id,
-					$date_range['after'],
-					$date_range['before']
-				),
-				ARRAY_A
-			);
-
-			if ( ! is_array( $results ) ) {
-				$results = [];
-			}
+			$results = $this->query_user_stats( $user_id, $date_range );
 
 			/** This filter is documented in src/REST/StatsController.php */
 			$ttl = (int) apply_filters( 'wp_ai_logger/stats_cache_ttl', 900 );
@@ -214,6 +189,7 @@ class StatsController extends \WP_REST_Controller {
 			$group_by = 'date';
 		}
 
+		if ( $this->stats_table_exists( $table_name ) ) {
 			$query = match ( $group_by ) {
 				'date'     => $wpdb->prepare(
 					'SELECT period_date as group_key, SUM(call_count) as total_calls, SUM(prompt_tokens) as total_prompt_tokens, SUM(completion_tokens) as total_completion_tokens, SUM(total_tokens) as total_tokens, SUM(error_count) as total_errors FROM %i WHERE period_date >= %s AND period_date <= %s GROUP BY period_date ORDER BY period_date ASC',
@@ -254,7 +230,323 @@ class StatsController extends \WP_REST_Controller {
 				ARRAY_A
 			);
 
-			return is_array( $results ) ? $results : [];
+			if ( is_array( $results ) && ! empty( $results ) ) {
+				return $results;
+			}
+		}
+
+		return $this->query_log_entry_stats( $date_range, $group_by );
+	}
+
+	/**
+	 * Query stats for a specific user.
+	 *
+	 * @param int   $user_id    User ID.
+	 * @param array $date_range Date range with 'after' and 'before' keys.
+	 * @return array
+	 */
+	private function query_user_stats( int $user_id, array $date_range ): array {
+		global $wpdb;
+		$table_name = $wpdb->prefix . 'ai_logger_stats';
+
+		if ( $this->stats_table_exists( $table_name ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Direct stats query against the plugin table.
+			$results = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT period_date, provider, model, action,
+							SUM(call_count) as total_calls,
+							SUM(prompt_tokens) as total_prompt_tokens,
+							SUM(completion_tokens) as total_completion_tokens,
+							SUM(total_tokens) as total_tokens,
+							SUM(error_count) as total_errors
+					FROM %i
+					WHERE user_id = %d AND period_date >= %s AND period_date <= %s
+					GROUP BY period_date, provider, model, action
+					ORDER BY period_date DESC',
+					$table_name,
+					$user_id,
+					$date_range['after'],
+					$date_range['before']
+				),
+				ARRAY_A
+			);
+
+			if ( is_array( $results ) && ! empty( $results ) ) {
+				return $results;
+			}
+		}
+
+		return $this->query_user_log_entry_stats( $user_id, $date_range );
+	}
+
+	/**
+	 * Check whether a stats table exists without causing DESCRIBE warnings.
+	 *
+	 * @param string $table_name Stats table name.
+	 * @return bool
+	 */
+	private function stats_table_exists( string $table_name ): bool {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return $table_name === $wpdb->get_var(
+			$wpdb->prepare(
+				'SHOW TABLES LIKE %s',
+				$wpdb->esc_like( $table_name )
+			)
+		);
+	}
+
+	/**
+	 * Aggregate stats from log entry posts when the stats table has no rows.
+	 *
+	 * @param array  $date_range Date range with 'after' and 'before' keys.
+	 * @param string $group_by   Group by dimension.
+	 * @return array
+	 */
+	private function query_log_entry_stats( array $date_range, string $group_by ): array {
+		$rows     = [];
+		$page     = 1;
+		$per_page = 200;
+
+		do {
+			$query = new \WP_Query(
+				[
+					'post_type'              => AILogEntry::POST_TYPE,
+					'post_status'            => AILogEntry::POST_STATUS,
+					'date_query'             => [
+						[
+							'after'     => $date_range['after'],
+							'before'    => $date_range['before'],
+							'inclusive' => true,
+							'column'    => 'post_date',
+						],
+					],
+					'fields'                 => 'ids',
+					'posts_per_page'         => $per_page,
+					'paged'                  => $page,
+					'orderby'                => 'date',
+					'order'                  => 'ASC',
+					'ignore_sticky_posts'    => true,
+					'no_found_rows'          => true,
+					'update_post_meta_cache' => true,
+				]
+			);
+
+			$post_ids   = array_map( 'absint', $query->posts );
+			$post_count = count( $post_ids );
+
+			foreach ( $post_ids as $post_id ) {
+				$group_key = $this->get_log_entry_group_key( $post_id, $group_by );
+
+				if ( ! isset( $rows[ $group_key ] ) ) {
+					$rows[ $group_key ] = $this->initialize_stats_row( $group_key );
+				}
+
+				$this->add_log_entry_to_stats_row( $rows[ $group_key ], $post_id );
+			}
+
+			++$page;
+		} while ( $post_count === $per_page );
+
+		wp_reset_postdata();
+		ksort( $rows );
+
+		return array_values( $rows );
+	}
+
+	/**
+	 * Aggregate user stats from log entry posts when the stats table has no rows.
+	 *
+	 * @param int   $user_id    User ID.
+	 * @param array $date_range Date range with 'after' and 'before' keys.
+	 * @return array
+	 */
+	private function query_user_log_entry_stats( int $user_id, array $date_range ): array {
+		$rows     = [];
+		$page     = 1;
+		$per_page = 200;
+
+		do {
+			$query = new \WP_Query(
+				[
+					'post_type'              => AILogEntry::POST_TYPE,
+					'post_status'            => AILogEntry::POST_STATUS,
+					'date_query'             => [
+						[
+							'after'     => $date_range['after'],
+							'before'    => $date_range['before'],
+							'inclusive' => true,
+							'column'    => 'post_date',
+						],
+					],
+					'fields'                 => 'ids',
+					'posts_per_page'         => $per_page,
+					'paged'                  => $page,
+					'orderby'                => 'date',
+					'order'                  => 'DESC',
+					'ignore_sticky_posts'    => true,
+					'meta_query'             => [
+						[
+							'key'     => '_ai_logger_user_id',
+							'value'   => $user_id,
+							'compare' => '=',
+							'type'    => 'NUMERIC',
+						],
+					],
+					'no_found_rows'          => true,
+					'update_post_meta_cache' => true,
+				]
+			);
+
+			$post_ids   = array_map( 'absint', $query->posts );
+			$post_count = count( $post_ids );
+
+			foreach ( $post_ids as $post_id ) {
+				$period_date = $this->get_log_entry_group_key( $post_id, 'date' );
+				$provider    = $this->get_string_meta( $post_id, '_ai_logger_provider', 'unknown' );
+				$model       = $this->get_string_meta( $post_id, '_ai_logger_model', 'unknown' );
+				$action      = $this->get_string_meta( $post_id, '_ai_logger_action', 'unknown' );
+				$row_key     = implode( '|', [ $period_date, $provider, $model, $action ] );
+
+				if ( ! isset( $rows[ $row_key ] ) ) {
+					$rows[ $row_key ] = [
+						'period_date'             => $period_date,
+						'provider'                => $provider,
+						'model'                   => $model,
+						'action'                  => $action,
+						'total_calls'             => 0,
+						'total_prompt_tokens'     => 0,
+						'total_completion_tokens' => 0,
+						'total_tokens'            => 0,
+						'total_errors'            => 0,
+					];
+				}
+
+				$this->add_log_entry_to_stats_row( $rows[ $row_key ], $post_id );
+			}
+
+			++$page;
+		} while ( $post_count === $per_page );
+
+		wp_reset_postdata();
+		uasort(
+			$rows,
+			static function ( array $a, array $b ): int {
+				$date_comparison = strcmp( $b['period_date'], $a['period_date'] );
+				if ( 0 !== $date_comparison ) {
+					return $date_comparison;
+				}
+
+				$provider_comparison = strcmp( $a['provider'], $b['provider'] );
+				if ( 0 !== $provider_comparison ) {
+					return $provider_comparison;
+				}
+
+				$model_comparison = strcmp( $a['model'], $b['model'] );
+				if ( 0 !== $model_comparison ) {
+					return $model_comparison;
+				}
+
+				return strcmp( $a['action'], $b['action'] );
+			}
+		);
+
+		return array_values( $rows );
+	}
+
+	/**
+	 * Initialize a grouped stats row.
+	 *
+	 * @param string $group_key Group key.
+	 * @return array
+	 */
+	private function initialize_stats_row( string $group_key ): array {
+		return [
+			'group_key'               => $group_key,
+			'total_calls'             => 0,
+			'total_prompt_tokens'     => 0,
+			'total_completion_tokens' => 0,
+			'total_tokens'            => 0,
+			'total_errors'            => 0,
+		];
+	}
+
+	/**
+	 * Add one log entry's values to an aggregate row.
+	 *
+	 * @param array $row     Aggregate row, passed by reference.
+	 * @param int   $post_id Log entry post ID.
+	 */
+	private function add_log_entry_to_stats_row( array &$row, int $post_id ): void {
+		$prompt_tokens     = $this->get_numeric_meta( $post_id, '_ai_logger_prompt_tokens' );
+		$completion_tokens = $this->get_numeric_meta( $post_id, '_ai_logger_completion_tokens' );
+		$total_tokens      = $this->get_numeric_meta( $post_id, '_ai_logger_total_tokens' );
+		$status            = $this->get_string_meta( $post_id, '_ai_logger_status', '' );
+
+		++$row['total_calls'];
+		$row['total_prompt_tokens']     += $prompt_tokens;
+		$row['total_completion_tokens'] += $completion_tokens;
+		$row['total_tokens']            += $total_tokens > 0 ? $total_tokens : $prompt_tokens + $completion_tokens;
+		$row['total_errors']            += 'error' === $status ? 1 : 0;
+	}
+
+	/**
+	 * Get a stats grouping key from a log entry.
+	 *
+	 * @param int    $post_id  Log entry post ID.
+	 * @param string $group_by Group by dimension.
+	 * @return string
+	 */
+	private function get_log_entry_group_key( int $post_id, string $group_by ): string {
+		return match ( $group_by ) {
+			'provider' => $this->get_string_meta( $post_id, '_ai_logger_provider', 'unknown' ),
+			'model'    => $this->get_string_meta( $post_id, '_ai_logger_model', 'unknown' ),
+			'action'   => $this->get_string_meta( $post_id, '_ai_logger_action', 'unknown' ),
+			'user'     => (string) $this->get_numeric_meta( $post_id, '_ai_logger_user_id' ),
+			default    => $this->get_log_entry_period_date( $post_id ),
+		};
+	}
+
+	/**
+	 * Get the local period date for a log entry.
+	 *
+	 * @param int $post_id Log entry post ID.
+	 * @return string
+	 */
+	private function get_log_entry_period_date( int $post_id ): string {
+		$post_date = get_post_field( 'post_date', $post_id );
+
+		if ( is_string( $post_date ) && strlen( $post_date ) >= 10 ) {
+			return substr( $post_date, 0, 10 );
+		}
+
+		return 'unknown';
+	}
+
+	/**
+	 * Get integer post meta.
+	 *
+	 * @param int    $post_id Log entry post ID.
+	 * @param string $key     Meta key.
+	 * @return int
+	 */
+	private function get_numeric_meta( int $post_id, string $key ): int {
+		return absint( get_post_meta( $post_id, $key, true ) );
+	}
+
+	/**
+	 * Get string post meta with a fallback.
+	 *
+	 * @param int    $post_id  Log entry post ID.
+	 * @param string $key      Meta key.
+	 * @param string $fallback Fallback value for empty meta.
+	 * @return string
+	 */
+	private function get_string_meta( int $post_id, string $key, string $fallback ): string {
+		$value = (string) get_post_meta( $post_id, $key, true );
+
+		return '' === $value ? $fallback : $value;
 	}
 
 	/**
