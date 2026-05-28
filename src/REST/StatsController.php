@@ -118,7 +118,7 @@ class StatsController extends \WP_REST_Controller {
 		}
 
 		$date_range = $this->resolve_date_range( $period, $after, $before );
-		$cache_key  = 'stats_' . md5( wp_json_encode( [ $date_range, $group_by ] ) );
+		$cache_key  = 'stats_' . get_current_blog_id() . '_' . md5( wp_json_encode( [ $date_range, $group_by ] ) );
 		$results    = wp_cache_get( $cache_key, 'wp_ai_logger_stats' );
 
 		if ( false === $results ) {
@@ -151,7 +151,7 @@ class StatsController extends \WP_REST_Controller {
 		}
 
 		$date_range = $this->resolve_date_range( $period, '', '' );
-		$cache_key  = 'user_stats_' . md5( wp_json_encode( [ $user_id, $date_range ] ) );
+		$cache_key  = 'user_stats_' . get_current_blog_id() . '_' . md5( wp_json_encode( [ $user_id, $date_range ] ) );
 		$results    = wp_cache_get( $cache_key, 'wp_ai_logger_stats' );
 
 		if ( false === $results ) {

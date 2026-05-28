@@ -106,8 +106,6 @@ class LogListTable extends \WP_List_Table {
 	 * Prepare items for display.
 	 */
 	public function prepare_items(): void {
-		$this->process_bulk_action();
-
 		$per_page = 20;
 		$paged    = $this->get_pagenum();
 
@@ -214,8 +212,25 @@ class LogListTable extends \WP_List_Table {
 		}
 
 		$post_ids = array_map( 'absint', $post_ids );
+		$post_ids = array_values( array_filter( $post_ids ) );
 
-		return array_values( array_filter( $post_ids ) );
+		if ( [] === $post_ids ) {
+			return [];
+		}
+
+		$query = new \WP_Query(
+			[
+				'post_type'           => AILogEntry::POST_TYPE,
+				'post_status'         => [ AILogEntry::POST_STATUS ],
+				'post__in'            => $post_ids,
+				'posts_per_page'      => count( $post_ids ),
+				'fields'              => 'ids',
+				'ignore_sticky_posts' => true,
+				'no_found_rows'       => true,
+			]
+		);
+
+		return array_map( 'absint', $query->posts );
 	}
 
 	/**
@@ -467,6 +482,7 @@ class LogListTable extends \WP_List_Table {
 		 */
 		$columns = apply_filters( 'wp_ai_logger/export_columns', $columns );
 
+		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename=ai-logs-' . gmdate( 'Y-m-d' ) . '.csv' );
 
@@ -477,16 +493,18 @@ class LogListTable extends \WP_List_Table {
 
 		fputcsv( $output, $columns );
 
-			$query = new \WP_Query(
-				[
-					'post_type'      => AILogEntry::POST_TYPE,
-					'post_status'    => [ AILogEntry::POST_STATUS ],
-					'post__in'       => $post_ids,
-					'posts_per_page' => count( $post_ids ),
-					'orderby'        => 'date',
-					'order'          => 'DESC',
-				]
-			);
+		$query = new \WP_Query(
+			[
+				'post_type'           => AILogEntry::POST_TYPE,
+				'post_status'         => [ AILogEntry::POST_STATUS ],
+				'post__in'            => $post_ids,
+				'posts_per_page'      => count( $post_ids ),
+				'orderby'             => 'date',
+				'order'               => 'DESC',
+				'ignore_sticky_posts' => true,
+				'no_found_rows'       => true,
+			]
+		);
 
 		foreach ( $query->posts as $post ) {
 			$row = [
@@ -513,8 +531,8 @@ class LogListTable extends \WP_List_Table {
 			fputcsv( $output, $row );
 		}
 
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
-			fclose( $output );
-			wp_die();
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		fclose( $output );
+		exit;
 	}
 }

@@ -314,7 +314,7 @@ class CPTLogger implements LoggerInterface {
 	 * Flush plugin cache groups after a new log entry.
 	 */
 	private function flush_caches(): void {
-		if ( function_exists( 'wp_cache_flush_group' ) ) {
+		if ( function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_group' ) ) {
 			wp_cache_flush_group( 'wp_ai_logger' );
 			wp_cache_flush_group( 'wp_ai_logger_stats' );
 		}

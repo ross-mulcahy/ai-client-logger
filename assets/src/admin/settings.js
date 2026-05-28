@@ -1,7 +1,7 @@
 /**
  * Admin settings page JS.
  *
- * @package WP_AI_Logger
+ * @package
  */
 
 /* global wpAiLoggerAdmin */

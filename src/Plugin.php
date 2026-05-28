@@ -49,11 +49,6 @@ final class Plugin {
 
 		load_plugin_textdomain( 'wp-ai-logger', false, dirname( plugin_basename( WP_AI_LOGGER_DIR . 'wp-ai-logger.php' ) ) . '/languages' );
 
-		// Register cache groups for object cache compatibility.
-		if ( function_exists( 'wp_cache_add_global_groups' ) ) {
-			wp_cache_add_global_groups( [ 'wp_ai_logger', 'wp_ai_logger_stats' ] );
-		}
-
 		if ( is_multisite() ) {
 			add_action( 'wp_initialize_site', [ $this, 'initialize_new_site' ], 10, 1 );
 		}

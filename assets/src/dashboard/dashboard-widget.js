@@ -1,7 +1,7 @@
 /**
  * Dashboard widget chart using Chart.js.
  *
- * @package WP_AI_Logger
+ * @package
  */
 
 /* global wpAiLoggerWidget */

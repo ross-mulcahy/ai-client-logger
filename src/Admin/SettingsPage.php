@@ -48,7 +48,7 @@ class SettingsPage {
 			[ $this, 'render_settings_page' ]
 		);
 
-		add_submenu_page(
+		$log_page_hook = add_submenu_page(
 			'options-general.php',
 			__( 'AI Logs', 'wp-ai-logger' ),
 			__( 'AI Logs', 'wp-ai-logger' ),
@@ -56,6 +56,10 @@ class SettingsPage {
 			self::LOG_VIEW_SLUG,
 			[ $this, 'render_log_viewer_page' ]
 		);
+
+		if ( $log_page_hook ) {
+			add_action( 'load-' . $log_page_hook, [ $this, 'process_log_viewer_actions' ] );
+		}
 	}
 
 	/**
@@ -131,18 +135,41 @@ class SettingsPage {
 		$retention         = in_array( $raw_retention, $allowed_retention, true ) ? $raw_retention : 90;
 
 		return [
-			'logging_enabled'          => (bool) ( $input['logging_enabled'] ?? true ),
-			'log_prompts'              => (bool) ( $input['log_prompts'] ?? true ),
-			'log_responses'            => (bool) ( $input['log_responses'] ?? true ),
-			'log_ip_addresses'         => (bool) ( $input['log_ip_addresses'] ?? false ),
+			'logging_enabled'          => self::sanitize_checkbox( $input, 'logging_enabled' ),
+			'log_prompts'              => self::sanitize_checkbox( $input, 'log_prompts' ),
+			'log_responses'            => self::sanitize_checkbox( $input, 'log_responses' ),
+			'log_ip_addresses'         => self::sanitize_checkbox( $input, 'log_ip_addresses' ),
 			'retention_days'           => $retention,
 			'required_capability'      => sanitize_key( $input['required_capability'] ?? 'manage_options' ),
-			'allow_site_overrides'     => (bool) ( $input['allow_site_overrides'] ?? false ),
+			'allow_site_overrides'     => self::sanitize_checkbox( $input, 'allow_site_overrides' ),
 			'excluded_user_roles'      => array_map( 'sanitize_key', (array) ( $input['excluded_user_roles'] ?? [] ) ),
 			'excluded_actions'         => array_map( 'sanitize_key', (array) ( $input['excluded_actions'] ?? [] ) ),
-			'dashboard_widget_enabled' => (bool) ( $input['dashboard_widget_enabled'] ?? true ),
+			'dashboard_widget_enabled' => self::sanitize_checkbox( $input, 'dashboard_widget_enabled' ),
 			'dashboard_widget_days'    => min( 365, absint( $input['dashboard_widget_days'] ?? 30 ) ),
 		];
+	}
+
+	/**
+	 * Sanitize a checkbox value from form input.
+	 *
+	 * @param array  $input Raw settings input.
+	 * @param string $key   Checkbox key.
+	 * @return bool
+	 */
+	private static function sanitize_checkbox( array $input, string $key ): bool {
+		return ! empty( $input[ $key ] );
+	}
+
+	/**
+	 * Process log viewer actions before admin output starts.
+	 */
+	public function process_log_viewer_actions(): void {
+		if ( ! current_user_can( Capabilities::READ_AI_LOG_ENTRIES ) ) {
+			return;
+		}
+
+		$list_table = new LogListTable();
+		$list_table->process_bulk_action();
 	}
 
 	/**
