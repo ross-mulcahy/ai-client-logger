@@ -2,6 +2,11 @@
 
 A WordPress plugin that logs AI Client interactions with metadata, token usage tracking, and an audit trail.
 
+## Links
+
+- Repository: https://github.com/ross-mulcahy/wp-ai-logger
+- Author: https://github.com/ross-mulcahy
+
 ## Requirements
 
 - WordPress 6.9+ with the AI Experiments plugin, or WordPress 7.0+

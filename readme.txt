@@ -4,7 +4,7 @@ Tags: ai, logging, audit, openai, anthropic
 Requires at least: 6.9
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,6 +35,10 @@ WP AI Logger can store usernames, prompts, responses, and optionally IP addresse
 
 No. Your release zip should include the plugin runtime files only. Development-only files such as `node_modules`, `tests`, and project notes should be excluded from the submission package.
 
+= Where is the source code maintained? =
+
+The source repository is https://github.com/ross-mulcahy/wp-ai-logger.
+
 == Installation ==
 
 1. Upload the `wp-ai-logger` directory to `/wp-content/plugins/`
@@ -42,6 +46,9 @@ No. Your release zip should include the plugin runtime files only. Development-o
 3. Configure settings under Settings > AI Logger
 
 == Changelog ==
+
+= 1.0.4 =
+* Update plugin metadata and documentation links to point to the public GitHub repository.
 
 = 1.0.3 =
 * Restore dashboard widget data when aggregate stats are unavailable by falling back to saved AI log entries.

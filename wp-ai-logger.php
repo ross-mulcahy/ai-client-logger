@@ -1,13 +1,13 @@
 <?php
 /**
  * Plugin Name: WP AI Logger
- * Plugin URI:  https://github.com/WordPress/wp-ai-logger
+ * Plugin URI:  https://github.com/ross-mulcahy/wp-ai-logger
  * Description: Logs all WordPress AI Client interactions with full metadata, token usage, and audit trail.
- * Version:     1.0.3
+ * Version:     1.0.4
  * Requires at least: 6.9
  * Requires PHP: 8.1
  * Author:      Solutions Engineering
- * Author URI:  https://github.com/WordPress/wp-ai-logger
+ * Author URI:  https://github.com/ross-mulcahy
  * License:     GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: wp-ai-logger
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'WP_AI_LOGGER_VERSION', '1.0.3' );
+define( 'WP_AI_LOGGER_VERSION', '1.0.4' );
 define( 'WP_AI_LOGGER_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WP_AI_LOGGER_URL', plugin_dir_url( __FILE__ ) );
 
