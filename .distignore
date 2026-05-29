@@ -1,5 +1,8 @@
 .git
 .gitignore
+.gitkeep
+.DS_Store
+._*
 .claude
 .phpcs.xml
 .phpunit.cache

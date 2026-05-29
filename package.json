@@ -1,7 +1,8 @@
 {
     "name": "wp-ai-logger",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "description": "WP AI Logger assets build",
+    "license": "GPL-2.0-or-later",
     "private": true,
     "scripts": {
         "build": "wp-scripts build assets/src/admin/settings.js assets/src/dashboard/dashboard-widget.js --output-path=assets/build",
