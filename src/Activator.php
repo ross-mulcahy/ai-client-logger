@@ -86,10 +86,10 @@ class Activator {
 	private static function create_missing_stats_table( string $table_name ): void {
 		global $wpdb;
 
-		$sql = self::get_stats_table_schema_sql( $table_name );
+		$sql = self::get_stats_table_schema_sql( $table_name, true );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Schema SQL is generated from the trusted table prefix and static column definitions.
-		$create_result = $wpdb->query( str_replace( 'CREATE TABLE', 'CREATE TABLE IF NOT EXISTS', $sql ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Schema SQL is prepared with a trusted table identifier and static column definitions.
+		$create_result = $wpdb->query( $sql );
 
 		if ( false !== $create_result && self::stats_table_exists( $table_name ) ) {
 			update_option( 'wp_ai_logger_db_version', '1.0.0' );
@@ -99,15 +99,16 @@ class Activator {
 	/**
 	 * Build the stats table schema SQL.
 	 *
-	 * @param string $table_name Stats table name.
+	 * @param string $table_name    Stats table name.
+	 * @param bool   $if_not_exists Whether to add IF NOT EXISTS.
 	 * @return string
 	 */
-	private static function get_stats_table_schema_sql( string $table_name ): string {
+	private static function get_stats_table_schema_sql( string $table_name, bool $if_not_exists = false ): string {
 		global $wpdb;
 
 		$charset_collate = $wpdb->get_charset_collate();
-
-		return "CREATE TABLE {$table_name} (
+		$schema          = <<<'SQL'
+(
 			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
 			period_date DATE NOT NULL,
 			provider VARCHAR(100) NOT NULL DEFAULT '',
@@ -124,7 +125,16 @@ class Activator {
 			KEY idx_period_date (period_date),
 			KEY idx_user_id (user_id),
 			KEY idx_provider (provider)
-		) {$charset_collate};";
+		)
+SQL;
+
+		$sql = $if_not_exists
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $schema is a static table definition and the table identifier is prepared.
+			? $wpdb->prepare( 'CREATE TABLE IF NOT EXISTS %i ' . $schema, $table_name )
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $schema is a static table definition and the table identifier is prepared.
+			: $wpdb->prepare( 'CREATE TABLE %i ' . $schema, $table_name );
+
+		return "{$sql} {$charset_collate};";
 	}
 
 	/**

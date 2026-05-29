@@ -1,5 +1,5 @@
 {
-    "name": "wordpress/wp-ai-logger",
+    "name": "wordpress/ai-client-logger",
     "description": "Logs all WordPress AI Client interactions with full metadata and audit trail.",
     "type": "wordpress-plugin",
     "license": "GPL-2.0-or-later",

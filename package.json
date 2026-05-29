@@ -1,7 +1,7 @@
 {
-    "name": "wp-ai-logger",
-    "version": "1.0.5",
-    "description": "WP AI Logger assets build",
+    "name": "ai-client-logger",
+    "version": "1.0.6",
+    "description": "AI Client Logger assets build",
     "license": "GPL-2.0-or-later",
     "private": true,
     "scripts": {

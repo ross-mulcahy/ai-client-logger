@@ -44,15 +44,15 @@ class LogListTable extends \WP_List_Table {
 	public function get_columns(): array {
 		return [
 			'cb'       => '<input type="checkbox" />',
-			'title'    => __( 'Summary', 'wp-ai-logger' ),
-			'user'     => __( 'User', 'wp-ai-logger' ),
-			'provider' => __( 'Provider', 'wp-ai-logger' ),
-			'model'    => __( 'Model', 'wp-ai-logger' ),
-			'action'   => __( 'Action', 'wp-ai-logger' ),
-			'tokens'   => __( 'Tokens', 'wp-ai-logger' ),
-			'duration' => __( 'Duration (ms)', 'wp-ai-logger' ),
-			'status'   => __( 'Status', 'wp-ai-logger' ),
-			'date'     => __( 'Date', 'wp-ai-logger' ),
+			'title'    => __( 'Summary', 'ai-client-logger' ),
+			'user'     => __( 'User', 'ai-client-logger' ),
+			'provider' => __( 'Provider', 'ai-client-logger' ),
+			'model'    => __( 'Model', 'ai-client-logger' ),
+			'action'   => __( 'Action', 'ai-client-logger' ),
+			'tokens'   => __( 'Tokens', 'ai-client-logger' ),
+			'duration' => __( 'Duration (ms)', 'ai-client-logger' ),
+			'status'   => __( 'Status', 'ai-client-logger' ),
+			'date'     => __( 'Date', 'ai-client-logger' ),
 		];
 	}
 
@@ -92,11 +92,11 @@ class LogListTable extends \WP_List_Table {
 		$actions = [];
 
 		if ( current_user_can( Capabilities::DELETE_AI_LOG_ENTRIES ) ) {
-			$actions['delete'] = __( 'Delete', 'wp-ai-logger' );
+			$actions['delete'] = __( 'Delete', 'ai-client-logger' );
 		}
 
 		if ( current_user_can( Capabilities::MANAGE_AI_LOGS ) ) {
-			$actions['export_csv'] = __( 'Export CSV', 'wp-ai-logger' );
+			$actions['export_csv'] = __( 'Export CSV', 'ai-client-logger' );
 		}
 
 		return $actions;
@@ -181,7 +181,7 @@ class LogListTable extends \WP_List_Table {
 
 		if ( 'delete' === $action ) {
 			if ( ! current_user_can( Capabilities::DELETE_AI_LOG_ENTRIES ) ) {
-				wp_die( esc_html__( 'Insufficient permissions.', 'wp-ai-logger' ) );
+				wp_die( esc_html__( 'Insufficient permissions.', 'ai-client-logger' ) );
 			}
 
 			foreach ( $post_ids as $post_id ) {
@@ -193,7 +193,7 @@ class LogListTable extends \WP_List_Table {
 		}
 
 		if ( ! current_user_can( Capabilities::MANAGE_AI_LOGS ) ) {
-			wp_die( esc_html__( 'Insufficient permissions.', 'wp-ai-logger' ) );
+			wp_die( esc_html__( 'Insufficient permissions.', 'ai-client-logger' ) );
 		}
 
 		$this->stream_csv_export( $post_ids );
@@ -205,13 +205,14 @@ class LogListTable extends \WP_List_Table {
 	 * @return int[]
 	 */
 	private function get_selected_post_ids(): array {
-		$post_ids = wp_unslash( $_REQUEST['post'] ?? [] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-
-		if ( ! is_array( $post_ids ) ) {
+		if ( ! isset( $_REQUEST['post'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			return [];
 		}
 
-		$post_ids = array_map( 'absint', $post_ids );
+		$post_ids = array_map(
+			'absint',
+			(array) wp_unslash( $_REQUEST['post'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		);
 		$post_ids = array_values( array_filter( $post_ids ) );
 
 		if ( [] === $post_ids ) {
@@ -318,7 +319,7 @@ class LogListTable extends \WP_List_Table {
 		);
 		if ( is_array( $providers ) && ! empty( $providers ) ) {
 			echo '<select name="filter_provider">';
-			echo '<option value="">' . esc_html__( 'All Providers', 'wp-ai-logger' ) . '</option>';
+			echo '<option value="">' . esc_html__( 'All Providers', 'ai-client-logger' ) . '</option>';
 			foreach ( $providers as $term ) {
 				printf(
 					'<option value="%s"%s>%s</option>',
@@ -339,7 +340,7 @@ class LogListTable extends \WP_List_Table {
 		);
 		if ( is_array( $actions ) && ! empty( $actions ) ) {
 			echo '<select name="filter_action">';
-			echo '<option value="">' . esc_html__( 'All Actions', 'wp-ai-logger' ) . '</option>';
+			echo '<option value="">' . esc_html__( 'All Actions', 'ai-client-logger' ) . '</option>';
 			foreach ( $actions as $term ) {
 				printf(
 					'<option value="%s"%s>%s</option>',
@@ -353,19 +354,19 @@ class LogListTable extends \WP_List_Table {
 
 		// Status filter.
 		echo '<select name="filter_status">';
-		echo '<option value="">' . esc_html__( 'All Statuses', 'wp-ai-logger' ) . '</option>';
-		printf( '<option value="success"%s>%s</option>', selected( $current_status, 'success', false ), esc_html__( 'Success', 'wp-ai-logger' ) );
-		printf( '<option value="error"%s>%s</option>', selected( $current_status, 'error', false ), esc_html__( 'Error', 'wp-ai-logger' ) );
+		echo '<option value="">' . esc_html__( 'All Statuses', 'ai-client-logger' ) . '</option>';
+		printf( '<option value="success"%s>%s</option>', selected( $current_status, 'success', false ), esc_html__( 'Success', 'ai-client-logger' ) );
+		printf( '<option value="error"%s>%s</option>', selected( $current_status, 'error', false ), esc_html__( 'Error', 'ai-client-logger' ) );
 		echo '</select>';
 
 		// User filter.
 		printf(
 			'<input type="text" name="filter_user" value="%s" placeholder="%s" />',
 			esc_attr( $current_user ),
-			esc_attr__( 'Username', 'wp-ai-logger' )
+			esc_attr__( 'Username', 'ai-client-logger' )
 		);
 
-		submit_button( __( 'Filter', 'wp-ai-logger' ), '', 'filter_action_btn', false );
+		submit_button( __( 'Filter', 'ai-client-logger' ), '', 'filter_action_btn', false );
 
 		echo '</div>';
 	}
@@ -396,7 +397,7 @@ class LogListTable extends \WP_List_Table {
 			'view' => sprintf(
 				'<a href="%s">%s</a>',
 				esc_url( $url ),
-				esc_html__( 'View details', 'wp-ai-logger' )
+				esc_html__( 'View details', 'ai-client-logger' )
 			),
 		];
 
@@ -488,7 +489,7 @@ class LogListTable extends \WP_List_Table {
 
 		$output = fopen( 'php://output', 'w' );
 		if ( false === $output ) {
-			wp_die( esc_html__( 'Could not open the export stream.', 'wp-ai-logger' ) );
+			wp_die( esc_html__( 'Could not open the export stream.', 'ai-client-logger' ) );
 		}
 
 		fputcsv( $output, $columns );

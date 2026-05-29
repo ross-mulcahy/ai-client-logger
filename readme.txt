@@ -1,18 +1,18 @@
-=== WP AI Logger ===
+=== AI Client Logger ===
 Contributors: mulcahyross
 Tags: ai, ai-client, logging, audit, monitoring
 Requires at least: 6.9
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 1.0.5
+Stable tag: 1.0.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Logs all WordPress AI Client interactions with full metadata, token usage tracking, and audit trail.
+Logs WordPress AI Client interactions with full metadata, token usage tracking, and audit trail.
 
 == Description ==
 
-WP AI Logger automatically captures every AI Client call made through WordPress's built-in AI integration, storing comprehensive metadata including provider, model, token usage, duration, and status.
+AI Client Logger automatically captures every AI Client call made through WordPress's built-in AI integration, storing comprehensive metadata including provider, model, token usage, duration, and status.
 
 Features include:
 
@@ -29,11 +29,11 @@ Features include:
 
 = Does this plugin collect personal data? =
 
-WP AI Logger can store usernames, prompts, responses, and optionally IP addresses as part of each log entry. IP address logging is disabled by default, and you can disable prompt/response logging from the settings screen.
+AI Client Logger can store usernames, prompts, responses, and optionally IP addresses as part of each log entry. IP address logging is disabled by default, and you can disable prompt/response logging from the settings screen.
 
-= Does WP AI Logger contact external services? =
+= Does AI Client Logger contact external services? =
 
-No. WP AI Logger records AI Client interactions inside WordPress and does not send log data to external servers. If your AI Client setup uses third-party AI providers, review that provider's terms and privacy documentation separately.
+No. AI Client Logger records AI Client interactions inside WordPress and does not send log data to external servers. If your AI Client setup uses third-party AI providers, review that provider's terms and privacy documentation separately.
 
 = Can I submit the exact repository contents to WordPress.org? =
 
@@ -41,15 +41,20 @@ No. Your release zip should include the plugin runtime files only. Development-o
 
 = Where is the source code maintained? =
 
-The source repository is https://github.com/ross-mulcahy/wp-ai-logger. Build instructions are maintained in the repository README.
+The source repository is https://github.com/ross-mulcahy/ai-client-logger. Build instructions are maintained in the repository README.
 
 == Installation ==
 
-1. Upload the `wp-ai-logger` directory to `/wp-content/plugins/`
+1. Upload the `ai-client-logger` directory to `/wp-content/plugins/`
 2. Activate the plugin through the 'Plugins' menu in WordPress
 3. Configure settings under Settings > AI Logger
 
 == Changelog ==
+
+= 1.0.6 =
+* Rename the submitted plugin identity and package slug to avoid restricted trademark terms.
+* Remove manual textdomain loading for WordPress.org-hosted translations.
+* Make direct database queries easier for static analysis to verify.
 
 = 1.0.5 =
 * Tighten WordPress.org release packaging exclusions.

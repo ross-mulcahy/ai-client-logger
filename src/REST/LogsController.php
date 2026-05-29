@@ -71,7 +71,7 @@ class LogsController extends \WP_REST_Posts_Controller {
 		if ( ! current_user_can( Capabilities::MANAGE_AI_LOGS ) ) {
 			return new \WP_Error(
 				'rest_forbidden',
-				__( 'You do not have permission to view AI logs.', 'wp-ai-logger' ),
+				__( 'You do not have permission to view AI logs.', 'ai-client-logger' ),
 				[ 'status' => 403 ]
 			);
 		}
@@ -89,7 +89,7 @@ class LogsController extends \WP_REST_Posts_Controller {
 		if ( ! current_user_can( Capabilities::READ_AI_LOG_ENTRIES ) ) {
 			return new \WP_Error(
 				'rest_forbidden',
-				__( 'You do not have permission to view this log entry.', 'wp-ai-logger' ),
+				__( 'You do not have permission to view this log entry.', 'ai-client-logger' ),
 				[ 'status' => 403 ]
 			);
 		}
@@ -106,7 +106,7 @@ class LogsController extends \WP_REST_Posts_Controller {
 	public function create_item_permissions_check( $request ) {
 		return new \WP_Error(
 			'rest_forbidden',
-			__( 'Log entries are system-created only.', 'wp-ai-logger' ),
+			__( 'Log entries are system-created only.', 'ai-client-logger' ),
 			[ 'status' => 403 ]
 		);
 	}
@@ -120,7 +120,7 @@ class LogsController extends \WP_REST_Posts_Controller {
 	public function update_item_permissions_check( $request ) {
 		return new \WP_Error(
 			'rest_forbidden',
-			__( 'Log entries are immutable.', 'wp-ai-logger' ),
+			__( 'Log entries are immutable.', 'ai-client-logger' ),
 			[ 'status' => 403 ]
 		);
 	}
@@ -135,7 +135,7 @@ class LogsController extends \WP_REST_Posts_Controller {
 		if ( ! current_user_can( Capabilities::DELETE_AI_LOG_ENTRIES ) ) {
 			return new \WP_Error(
 				'rest_forbidden',
-				__( 'You do not have permission to delete log entries.', 'wp-ai-logger' ),
+				__( 'You do not have permission to delete log entries.', 'ai-client-logger' ),
 				[ 'status' => 403 ]
 			);
 		}
@@ -186,26 +186,26 @@ class LogsController extends \WP_REST_Posts_Controller {
 		$params = parent::get_collection_params();
 
 		$params['provider'] = [
-			'description'       => __( 'Filter by AI provider slug.', 'wp-ai-logger' ),
+			'description'       => __( 'Filter by AI provider slug.', 'ai-client-logger' ),
 			'type'              => 'string',
 			'sanitize_callback' => 'sanitize_key',
 		];
 
 		$params['action'] = [
-			'description'       => __( 'Filter by AI action slug.', 'wp-ai-logger' ),
+			'description'       => __( 'Filter by AI action slug.', 'ai-client-logger' ),
 			'type'              => 'string',
 			'sanitize_callback' => 'sanitize_key',
 		];
 
 		$params['status'] = [
-			'description'       => __( 'Filter by log status.', 'wp-ai-logger' ),
+			'description'       => __( 'Filter by log status.', 'ai-client-logger' ),
 			'type'              => 'string',
 			'enum'              => [ 'success', 'error' ],
 			'sanitize_callback' => 'sanitize_key',
 		];
 
 		$params['user_id'] = [
-			'description'       => __( 'Filter by user ID.', 'wp-ai-logger' ),
+			'description'       => __( 'Filter by user ID.', 'ai-client-logger' ),
 			'type'              => 'integer',
 			'sanitize_callback' => 'absint',
 		];

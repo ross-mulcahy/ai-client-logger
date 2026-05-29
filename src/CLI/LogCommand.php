@@ -163,30 +163,20 @@ class LogCommand extends \WP_CLI_Command {
 			$group_by = 'date';
 		}
 
-			$query = match ( $group_by ) {
-				'date'     => $wpdb->prepare(
-					'SELECT period_date as `Group`, SUM(call_count) as Calls, SUM(prompt_tokens) as `Prompt Tokens`, SUM(completion_tokens) as `Completion Tokens`, SUM(total_tokens) as `Total Tokens`, SUM(error_count) as Errors FROM %i WHERE period_date >= %s GROUP BY period_date ORDER BY period_date ASC',
-					$table_name,
-					$after_date
-				),
-				'provider' => $wpdb->prepare(
-					'SELECT provider as `Group`, SUM(call_count) as Calls, SUM(prompt_tokens) as `Prompt Tokens`, SUM(completion_tokens) as `Completion Tokens`, SUM(total_tokens) as `Total Tokens`, SUM(error_count) as Errors FROM %i WHERE period_date >= %s GROUP BY provider ORDER BY provider ASC',
-					$table_name,
-					$after_date
-				),
-				'model'    => $wpdb->prepare(
-					'SELECT model as `Group`, SUM(call_count) as Calls, SUM(prompt_tokens) as `Prompt Tokens`, SUM(completion_tokens) as `Completion Tokens`, SUM(total_tokens) as `Total Tokens`, SUM(error_count) as Errors FROM %i WHERE period_date >= %s GROUP BY model ORDER BY model ASC',
-					$table_name,
-					$after_date
-				),
-			};
+		$group_column = $allowed_groups[ $group_by ];
 
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Direct stats query against the plugin table.
-			$results = $wpdb->get_results(
-				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $query is fully prepared in the guarded match above.
-				$query,
-				ARRAY_A
-			);
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Direct stats query against the plugin table.
+		$results = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT %i as `Group`, SUM(call_count) as Calls, SUM(prompt_tokens) as `Prompt Tokens`, SUM(completion_tokens) as `Completion Tokens`, SUM(total_tokens) as `Total Tokens`, SUM(error_count) as Errors FROM %i WHERE period_date >= %s GROUP BY %i ORDER BY %i ASC',
+				$group_column,
+				$table_name,
+				$after_date,
+				$group_column,
+				$group_column
+			),
+			ARRAY_A
+		);
 
 		if ( empty( $results ) ) {
 			\WP_CLI::warning( 'No stats found for the specified period.' );

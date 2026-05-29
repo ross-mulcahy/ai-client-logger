@@ -18,11 +18,12 @@ function wp_ai_logger_uninstall_site(): void {
 
 	wp_clear_scheduled_hook( 'wp_ai_logger_purge_logs' );
 
-	// Drop the stats table.
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange
+	// Drop the plugin-owned stats table during uninstall.
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$wpdb->query(
 		$wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'ai_logger_stats' )
 	);
+	// phpcs:enable WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 	// Delete all ai_log_entry posts in batches.
 	do {
@@ -92,15 +93,15 @@ function wp_ai_logger_remove_site_capabilities(): void {
 }
 
 if ( is_multisite() ) {
-	$site_ids = get_sites(
+	$wp_ai_logger_site_ids = get_sites(
 		[
 			'fields' => 'ids',
 			'number' => 0,
 		]
 	);
 
-	foreach ( $site_ids as $site_id ) {
-		switch_to_blog( (int) $site_id );
+	foreach ( $wp_ai_logger_site_ids as $wp_ai_logger_site_id ) {
+		switch_to_blog( (int) $wp_ai_logger_site_id );
 		wp_ai_logger_uninstall_site();
 		restore_current_blog();
 	}

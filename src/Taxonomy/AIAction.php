@@ -44,8 +44,8 @@ class AIAction {
 			AILogEntry::POST_TYPE,
 			[
 				'labels'            => [
-					'name'          => __( 'AI Actions', 'wp-ai-logger' ),
-					'singular_name' => __( 'AI Action', 'wp-ai-logger' ),
+					'name'          => __( 'AI Actions', 'ai-client-logger' ),
+					'singular_name' => __( 'AI Action', 'ai-client-logger' ),
 				],
 				'public'            => false,
 				'hierarchical'      => false,

@@ -27,7 +27,7 @@ if ( $wp_tests_dir ) {
 	tests_add_filter(
 		'muplugins_loaded',
 		function () {
-			require dirname( __DIR__ ) . '/wp-ai-logger.php';
+			require dirname( __DIR__ ) . '/ai-client-logger.php';
 		}
 	);
 

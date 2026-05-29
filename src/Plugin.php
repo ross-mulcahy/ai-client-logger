@@ -47,8 +47,6 @@ final class Plugin {
 			]
 		);
 
-		load_plugin_textdomain( 'wp-ai-logger', false, dirname( plugin_basename( WP_AI_LOGGER_DIR . 'wp-ai-logger.php' ) ) . '/languages' );
-
 		if ( is_multisite() ) {
 			add_action( 'wp_initialize_site', [ $this, 'initialize_new_site' ], 10, 1 );
 		}
@@ -113,7 +111,7 @@ final class Plugin {
 		}
 
 		return function_exists( 'is_plugin_active_for_network' )
-			&& is_plugin_active_for_network( plugin_basename( WP_AI_LOGGER_DIR . 'wp-ai-logger.php' ) );
+			&& is_plugin_active_for_network( plugin_basename( WP_AI_LOGGER_FILE ) );
 	}
 
 	/**
@@ -124,12 +122,12 @@ final class Plugin {
 			return;
 		}
 
-		$content  = '<p>' . esc_html__( 'WP AI Logger stores AI request metadata such as the acting user, provider, model, token counts, and request timing so site owners can audit AI usage.', 'wp-ai-logger' ) . '</p>';
-		$content .= '<p>' . esc_html__( 'Depending on your settings, the plugin may also store prompt text, response text, and IP addresses. IP address logging is disabled by default.', 'wp-ai-logger' ) . '</p>';
-		$content .= '<p>' . esc_html__( 'Review your retention settings and describe this logging in your site privacy policy if you enable storage of prompts, responses, or IP addresses.', 'wp-ai-logger' ) . '</p>';
+		$content  = '<p>' . esc_html__( 'AI Client Logger stores AI request metadata such as the acting user, provider, model, token counts, and request timing so site owners can audit AI usage.', 'ai-client-logger' ) . '</p>';
+		$content .= '<p>' . esc_html__( 'Depending on your settings, the plugin may also store prompt text, response text, and IP addresses. IP address logging is disabled by default.', 'ai-client-logger' ) . '</p>';
+		$content .= '<p>' . esc_html__( 'Review your retention settings and describe this logging in your site privacy policy if you enable storage of prompts, responses, or IP addresses.', 'ai-client-logger' ) . '</p>';
 
 		wp_add_privacy_policy_content(
-			__( 'WP AI Logger', 'wp-ai-logger' ),
+			__( 'AI Client Logger', 'ai-client-logger' ),
 			wp_kses_post( $content )
 		);
 	}

@@ -15,14 +15,14 @@ Chart.register( ...registerables );
 
 	document.addEventListener( 'DOMContentLoaded', function () {
 		const container = document.getElementById(
-			'wp-ai-logger-dashboard-widget'
+			'ai-client-logger-dashboard-widget'
 		);
 		if ( ! container ) {
 			return;
 		}
 
 		const canvas = document.createElement( 'canvas' );
-		canvas.id = 'wp-ai-logger-chart';
+		canvas.id = 'ai-client-logger-chart';
 		container.appendChild( canvas );
 
 		const { statsUrl, nonce, i18n } = wpAiLoggerWidget;

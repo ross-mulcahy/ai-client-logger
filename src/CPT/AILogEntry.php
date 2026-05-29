@@ -34,14 +34,14 @@ class AILogEntry {
 			self::POST_TYPE,
 			[
 				'labels'                => [
-					'name'               => __( 'AI Log Entries', 'wp-ai-logger' ),
-					'singular_name'      => __( 'AI Log Entry', 'wp-ai-logger' ),
-					'menu_name'          => __( 'AI Logs', 'wp-ai-logger' ),
-					'all_items'          => __( 'All Entries', 'wp-ai-logger' ),
-					'view_item'          => __( 'View Entry', 'wp-ai-logger' ),
-					'search_items'       => __( 'Search Entries', 'wp-ai-logger' ),
-					'not_found'          => __( 'No entries found.', 'wp-ai-logger' ),
-					'not_found_in_trash' => __( 'No entries in trash.', 'wp-ai-logger' ),
+					'name'               => __( 'AI Log Entries', 'ai-client-logger' ),
+					'singular_name'      => __( 'AI Log Entry', 'ai-client-logger' ),
+					'menu_name'          => __( 'AI Logs', 'ai-client-logger' ),
+					'all_items'          => __( 'All Entries', 'ai-client-logger' ),
+					'view_item'          => __( 'View Entry', 'ai-client-logger' ),
+					'search_items'       => __( 'Search Entries', 'ai-client-logger' ),
+					'not_found'          => __( 'No entries found.', 'ai-client-logger' ),
+					'not_found_in_trash' => __( 'No entries in trash.', 'ai-client-logger' ),
 				],
 				'public'                => false,
 				'show_ui'               => true,
@@ -68,7 +68,7 @@ class AILogEntry {
 		register_post_status(
 			self::POST_STATUS,
 			[
-				'label'                     => __( 'Logged', 'wp-ai-logger' ),
+				'label'                     => __( 'Logged', 'ai-client-logger' ),
 				'public'                    => false,
 				'internal'                  => true,
 				'exclude_from_search'       => false,
@@ -78,7 +78,7 @@ class AILogEntry {
 				'label_count'               => _n_noop(
 					'Logged <span class="count">(%s)</span>',
 					'Logged <span class="count">(%s)</span>',
-					'wp-ai-logger'
+					'ai-client-logger'
 				),
 			]
 		);

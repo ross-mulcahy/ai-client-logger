@@ -43,8 +43,8 @@ class AIProvider {
 			AILogEntry::POST_TYPE,
 			[
 				'labels'            => [
-					'name'          => __( 'AI Providers', 'wp-ai-logger' ),
-					'singular_name' => __( 'AI Provider', 'wp-ai-logger' ),
+					'name'          => __( 'AI Providers', 'ai-client-logger' ),
+					'singular_name' => __( 'AI Provider', 'ai-client-logger' ),
 				],
 				'public'            => false,
 				'hierarchical'      => false,

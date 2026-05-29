@@ -18,8 +18,8 @@ class SettingsPage {
 
 	private const OPTION_NAME   = 'wp_ai_logger_settings';
 	private const OPTION_GROUP  = 'wp_ai_logger_settings_group';
-	private const MENU_SLUG     = 'wp-ai-logger-settings';
-	private const LOG_VIEW_SLUG = 'wp-ai-logger-logs';
+	private const MENU_SLUG     = 'ai-client-logger-settings';
+	private const LOG_VIEW_SLUG = 'ai-client-logger-logs';
 	private const NONCE_ACTION  = 'wp_ai_logger_settings_nonce';
 
 	/**
@@ -41,16 +41,16 @@ class SettingsPage {
 	 */
 	public function add_menu(): void {
 		add_options_page(
-			__( 'AI Logger Settings', 'wp-ai-logger' ),
-			__( 'AI Logger', 'wp-ai-logger' ),
+			__( 'AI Logger Settings', 'ai-client-logger' ),
+			__( 'AI Logger', 'ai-client-logger' ),
 			'manage_options',
 			self::MENU_SLUG,
 			[ $this, 'render_settings_page' ]
 		);
 
 		$log_page_hook = add_management_page(
-			__( 'AI Logs', 'wp-ai-logger' ),
-			__( 'AI Logs', 'wp-ai-logger' ),
+			__( 'AI Logs', 'ai-client-logger' ),
+			__( 'AI Logs', 'ai-client-logger' ),
 			Capabilities::READ_AI_LOG_ENTRIES,
 			self::LOG_VIEW_SLUG,
 			[ $this, 'render_log_viewer_page' ]
@@ -67,8 +67,8 @@ class SettingsPage {
 	public function add_network_menu(): void {
 		add_submenu_page(
 			'settings.php',
-			__( 'AI Logger Settings', 'wp-ai-logger' ),
-			__( 'AI Logger', 'wp-ai-logger' ),
+			__( 'AI Logger Settings', 'ai-client-logger' ),
+			__( 'AI Logger', 'ai-client-logger' ),
 			'manage_network_options',
 			self::MENU_SLUG,
 			[ $this, 'render_network_settings_page' ]
@@ -90,18 +90,18 @@ class SettingsPage {
 
 		add_settings_section(
 			'wp_ai_logger_general',
-			__( 'General Settings', 'wp-ai-logger' ),
+			__( 'General Settings', 'ai-client-logger' ),
 			'__return_null',
 			self::MENU_SLUG
 		);
 
-		$this->add_field( 'logging_enabled', __( 'Enable Logging', 'wp-ai-logger' ), 'render_checkbox_field' );
-		$this->add_field( 'log_prompts', __( 'Log Prompts', 'wp-ai-logger' ), 'render_checkbox_field' );
-		$this->add_field( 'log_responses', __( 'Log Responses', 'wp-ai-logger' ), 'render_checkbox_field' );
-		$this->add_field( 'log_ip_addresses', __( 'Log IP Addresses', 'wp-ai-logger' ), 'render_checkbox_field' );
-		$this->add_field( 'retention_days', __( 'Retention Period', 'wp-ai-logger' ), 'render_retention_field' );
-		$this->add_field( 'dashboard_widget_enabled', __( 'Dashboard Widget', 'wp-ai-logger' ), 'render_checkbox_field' );
-		$this->add_field( 'dashboard_widget_days', __( 'Widget Period (days)', 'wp-ai-logger' ), 'render_number_field' );
+		$this->add_field( 'logging_enabled', __( 'Enable Logging', 'ai-client-logger' ), 'render_checkbox_field' );
+		$this->add_field( 'log_prompts', __( 'Log Prompts', 'ai-client-logger' ), 'render_checkbox_field' );
+		$this->add_field( 'log_responses', __( 'Log Responses', 'ai-client-logger' ), 'render_checkbox_field' );
+		$this->add_field( 'log_ip_addresses', __( 'Log IP Addresses', 'ai-client-logger' ), 'render_checkbox_field' );
+		$this->add_field( 'retention_days', __( 'Retention Period', 'ai-client-logger' ), 'render_retention_field' );
+		$this->add_field( 'dashboard_widget_enabled', __( 'Dashboard Widget', 'ai-client-logger' ), 'render_checkbox_field' );
+		$this->add_field( 'dashboard_widget_days', __( 'Widget Period (days)', 'ai-client-logger' ), 'render_number_field' );
 	}
 
 	/**
@@ -179,7 +179,7 @@ class SettingsPage {
 			return;
 		}
 
-		echo '<div class="wrap wp-ai-logger-settings">';
+		echo '<div class="wrap ai-client-logger-settings">';
 		echo '<h1>' . esc_html( get_admin_page_title() ) . '</h1>';
 		echo '<form method="post" action="options.php">';
 
@@ -203,13 +203,13 @@ class SettingsPage {
 			$input    = isset( $_POST[ self::OPTION_NAME ] ) ? wp_unslash( $_POST[ self::OPTION_NAME ] ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			$settings = $this->sanitize_settings( (array) $input );
 			update_site_option( self::OPTION_NAME, $settings );
-			echo '<div class="notice notice-success"><p>' . esc_html__( 'Settings saved.', 'wp-ai-logger' ) . '</p></div>';
+			echo '<div class="notice notice-success"><p>' . esc_html__( 'Settings saved.', 'ai-client-logger' ) . '</p></div>';
 		}
 
 		$settings = get_site_option( self::OPTION_NAME, [] );
 
-		echo '<div class="wrap wp-ai-logger-settings">';
-		echo '<h1>' . esc_html__( 'AI Logger Network Settings', 'wp-ai-logger' ) . '</h1>';
+		echo '<div class="wrap ai-client-logger-settings">';
+		echo '<h1>' . esc_html__( 'AI Logger Network Settings', 'ai-client-logger' ) . '</h1>';
 		echo '<form method="post">';
 		wp_nonce_field( self::NONCE_ACTION );
 
@@ -237,13 +237,13 @@ class SettingsPage {
 		$list_table = new LogListTable();
 		$list_table->prepare_items();
 
-		echo '<div class="wrap wp-ai-logger-settings">';
-		echo '<h1>' . esc_html__( 'AI Log Entries', 'wp-ai-logger' ) . '</h1>';
+		echo '<div class="wrap ai-client-logger-settings">';
+		echo '<h1>' . esc_html__( 'AI Log Entries', 'ai-client-logger' ) . '</h1>';
 
 		echo '<form method="get">';
 		echo '<input type="hidden" name="page" value="' . esc_attr( self::LOG_VIEW_SLUG ) . '" />';
 		wp_nonce_field( 'wp_ai_logger_bulk_action', '_wp_ai_logger_nonce' );
-		$list_table->search_box( __( 'Search Logs', 'wp-ai-logger' ), 'ai-log-search' );
+		$list_table->search_box( __( 'Search Logs', 'ai-client-logger' ), 'ai-log-search' );
 		$list_table->display();
 		echo '</form>';
 
@@ -259,26 +259,26 @@ class SettingsPage {
 		$post = get_post( $entry_id );
 
 		if ( ! $post || 'ai_log_entry' !== $post->post_type ) {
-			wp_die( esc_html__( 'Log entry not found.', 'wp-ai-logger' ) );
+			wp_die( esc_html__( 'Log entry not found.', 'ai-client-logger' ) );
 		}
 
 		$meta_boxes = new MetaBoxes();
 		$back_url   = self::get_log_view_url();
 
-		echo '<div class="wrap wp-ai-logger-settings">';
+		echo '<div class="wrap ai-client-logger-settings">';
 		printf(
 			'<p><a href="%s">%s</a></p>',
 			esc_url( $back_url ),
-			esc_html__( '← Back to AI Logs', 'wp-ai-logger' )
+			esc_html__( '← Back to AI Logs', 'ai-client-logger' )
 		);
 		echo '<h1>' . esc_html( get_the_title( $post ) ) . '</h1>';
 		echo '<p>' . esc_html( get_the_date( 'Y-m-d H:i:s', $post ) ) . '</p>';
 
-		echo '<h2>' . esc_html__( 'Entry Details', 'wp-ai-logger' ) . '</h2>';
+		echo '<h2>' . esc_html__( 'Entry Details', 'ai-client-logger' ) . '</h2>';
 		$meta_boxes->render_details( $post );
 
 		if ( current_user_can( Capabilities::READ_PRIVATE_AI_LOG_ENTRIES ) ) {
-			echo '<h2>' . esc_html__( 'Prompt & Response', 'wp-ai-logger' ) . '</h2>';
+			echo '<h2>' . esc_html__( 'Prompt & Response', 'ai-client-logger' ) . '</h2>';
 			$meta_boxes->render_sensitive( $post );
 		}
 
@@ -352,12 +352,12 @@ class SettingsPage {
 		$current  = (int) ( $settings['retention_days'] ?? 90 );
 
 		$allowed_retention = [
-			1   => __( '1 day', 'wp-ai-logger' ),
-			7   => __( '7 days', 'wp-ai-logger' ),
-			30  => __( '30 days', 'wp-ai-logger' ),
-			90  => __( '90 days', 'wp-ai-logger' ),
-			365 => __( '1 year', 'wp-ai-logger' ),
-			0   => __( 'Forever', 'wp-ai-logger' ),
+			1   => __( '1 day', 'ai-client-logger' ),
+			7   => __( '7 days', 'ai-client-logger' ),
+			30  => __( '30 days', 'ai-client-logger' ),
+			90  => __( '90 days', 'ai-client-logger' ),
+			365 => __( '1 year', 'ai-client-logger' ),
+			0   => __( 'Forever', 'ai-client-logger' ),
 		];
 
 		printf( '<select name="%s[retention_days]">', esc_attr( self::OPTION_NAME ) );
@@ -405,7 +405,7 @@ class SettingsPage {
 
 		wp_add_dashboard_widget(
 			'wp_ai_logger_dashboard',
-			__( 'AI Usage Overview', 'wp-ai-logger' ),
+			__( 'AI Usage Overview', 'ai-client-logger' ),
 			[ $this, 'render_dashboard_widget' ]
 		);
 	}
@@ -414,7 +414,7 @@ class SettingsPage {
 	 * Render the dashboard widget content.
 	 */
 	public function render_dashboard_widget(): void {
-		echo '<div id="wp-ai-logger-dashboard-widget"></div>';
+		echo '<div id="ai-client-logger-dashboard-widget"></div>';
 	}
 
 	/**
@@ -444,7 +444,7 @@ class SettingsPage {
 		}
 
 		wp_enqueue_script(
-			'wp-ai-logger-admin',
+			'ai-client-logger-admin',
 			WP_AI_LOGGER_URL . 'assets/build/settings.js',
 			$admin_deps,
 			$admin_version,
@@ -454,7 +454,7 @@ class SettingsPage {
 		$admin_style_file = WP_AI_LOGGER_DIR . 'assets/build/settings.css';
 		if ( file_exists( $admin_style_file ) ) {
 			wp_enqueue_style(
-				'wp-ai-logger-admin',
+				'ai-client-logger-admin',
 				WP_AI_LOGGER_URL . 'assets/build/settings.css',
 				[ 'wp-components' ],
 				WP_AI_LOGGER_VERSION
@@ -462,11 +462,11 @@ class SettingsPage {
 		}
 
 		wp_localize_script(
-			'wp-ai-logger-admin',
+			'ai-client-logger-admin',
 			'wpAiLoggerAdmin',
 			[
 				'i18n' => [
-					'confirmIpLogging' => esc_html__( 'Enabling IP address logging may have privacy implications. Are you sure?', 'wp-ai-logger' ),
+					'confirmIpLogging' => esc_html__( 'Enabling IP address logging may have privacy implications. Are you sure?', 'ai-client-logger' ),
 				],
 			]
 		);
@@ -486,7 +486,7 @@ class SettingsPage {
 			$settings = self::get_settings();
 
 			wp_enqueue_script(
-				'wp-ai-logger-dashboard-widget',
+				'ai-client-logger-dashboard-widget',
 				WP_AI_LOGGER_URL . 'assets/build/dashboard-widget.js',
 				$widget_deps,
 				$widget_version,
@@ -494,18 +494,18 @@ class SettingsPage {
 			);
 
 			wp_localize_script(
-				'wp-ai-logger-dashboard-widget',
+				'ai-client-logger-dashboard-widget',
 				'wpAiLoggerWidget',
 				[
 					'statsUrl' => esc_url_raw( $this->get_dashboard_stats_url( (int) $settings['dashboard_widget_days'] ) ),
 					'nonce'    => wp_create_nonce( 'wp_rest' ),
 					'i18n'     => [
-						'noData'          => esc_html__( 'No data available.', 'wp-ai-logger' ),
-						'failedToLoad'    => esc_html__( 'Failed to load stats.', 'wp-ai-logger' ),
-						'apiCalls'        => esc_html__( 'API Calls', 'wp-ai-logger' ),
-						'totalTokens'     => esc_html__( 'Total Tokens', 'wp-ai-logger' ),
-						'callsAxisLabel'  => esc_html__( 'Calls', 'wp-ai-logger' ),
-						'tokensAxisLabel' => esc_html__( 'Tokens', 'wp-ai-logger' ),
+						'noData'          => esc_html__( 'No data available.', 'ai-client-logger' ),
+						'failedToLoad'    => esc_html__( 'Failed to load stats.', 'ai-client-logger' ),
+						'apiCalls'        => esc_html__( 'API Calls', 'ai-client-logger' ),
+						'totalTokens'     => esc_html__( 'Total Tokens', 'ai-client-logger' ),
+						'callsAxisLabel'  => esc_html__( 'Calls', 'ai-client-logger' ),
+						'tokensAxisLabel' => esc_html__( 'Tokens', 'ai-client-logger' ),
 					],
 				]
 			);
@@ -558,7 +558,7 @@ class SettingsPage {
 				'after'    => $after,
 				'before'   => $before,
 			],
-			rest_url( 'wp-ai-logger/v1/stats' )
+			rest_url( 'ai-client-logger/v1/stats' )
 		);
 	}
 

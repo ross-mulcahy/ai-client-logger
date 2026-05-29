@@ -1,6 +1,6 @@
 <?php
 /**
- * REST controller for /wp-ai-logger/v1/stats.
+ * REST controller for /ai-client-logger/v1/stats.
  *
  * @package WP_AI_Logger
  */
@@ -22,7 +22,7 @@ class StatsController extends \WP_REST_Controller {
 	 *
 	 * @var string
 	 */
-	protected $namespace = 'wp-ai-logger/v1';
+	protected $namespace = 'ai-client-logger/v1';
 
 	/**
 	 * Base route slug for stats endpoints.
@@ -90,7 +90,7 @@ class StatsController extends \WP_REST_Controller {
 		if ( ! current_user_can( Capabilities::MANAGE_AI_LOGS ) ) {
 			return new \WP_Error(
 				'rest_forbidden',
-				__( 'You do not have permission to view AI stats.', 'wp-ai-logger' ),
+				__( 'You do not have permission to view AI stats.', 'ai-client-logger' ),
 				[ 'status' => 403 ]
 			);
 		}
@@ -190,43 +190,19 @@ class StatsController extends \WP_REST_Controller {
 		}
 
 		if ( $this->stats_table_exists( $table_name ) ) {
-			$query = match ( $group_by ) {
-				'date'     => $wpdb->prepare(
-					'SELECT period_date as group_key, SUM(call_count) as total_calls, SUM(prompt_tokens) as total_prompt_tokens, SUM(completion_tokens) as total_completion_tokens, SUM(total_tokens) as total_tokens, SUM(error_count) as total_errors FROM %i WHERE period_date >= %s AND period_date <= %s GROUP BY period_date ORDER BY period_date ASC',
-					$table_name,
-					$date_range['after'],
-					$date_range['before']
-				),
-				'provider' => $wpdb->prepare(
-					'SELECT provider as group_key, SUM(call_count) as total_calls, SUM(prompt_tokens) as total_prompt_tokens, SUM(completion_tokens) as total_completion_tokens, SUM(total_tokens) as total_tokens, SUM(error_count) as total_errors FROM %i WHERE period_date >= %s AND period_date <= %s GROUP BY provider ORDER BY provider ASC',
-					$table_name,
-					$date_range['after'],
-					$date_range['before']
-				),
-				'model'    => $wpdb->prepare(
-					'SELECT model as group_key, SUM(call_count) as total_calls, SUM(prompt_tokens) as total_prompt_tokens, SUM(completion_tokens) as total_completion_tokens, SUM(total_tokens) as total_tokens, SUM(error_count) as total_errors FROM %i WHERE period_date >= %s AND period_date <= %s GROUP BY model ORDER BY model ASC',
-					$table_name,
-					$date_range['after'],
-					$date_range['before']
-				),
-				'action'   => $wpdb->prepare(
-					'SELECT action as group_key, SUM(call_count) as total_calls, SUM(prompt_tokens) as total_prompt_tokens, SUM(completion_tokens) as total_completion_tokens, SUM(total_tokens) as total_tokens, SUM(error_count) as total_errors FROM %i WHERE period_date >= %s AND period_date <= %s GROUP BY action ORDER BY action ASC',
-					$table_name,
-					$date_range['after'],
-					$date_range['before']
-				),
-				'user'     => $wpdb->prepare(
-					'SELECT user_id as group_key, SUM(call_count) as total_calls, SUM(prompt_tokens) as total_prompt_tokens, SUM(completion_tokens) as total_completion_tokens, SUM(total_tokens) as total_tokens, SUM(error_count) as total_errors FROM %i WHERE period_date >= %s AND period_date <= %s GROUP BY user_id ORDER BY user_id ASC',
-					$table_name,
-					$date_range['after'],
-					$date_range['before']
-				),
-			};
+			$group_column = $allowed_groups[ $group_by ];
 
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Direct stats query against the plugin table.
 			$results = $wpdb->get_results(
-				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $query is fully prepared in the guarded match above.
-				$query,
+				$wpdb->prepare(
+					'SELECT %i as group_key, SUM(call_count) as total_calls, SUM(prompt_tokens) as total_prompt_tokens, SUM(completion_tokens) as total_completion_tokens, SUM(total_tokens) as total_tokens, SUM(error_count) as total_errors FROM %i WHERE period_date >= %s AND period_date <= %s GROUP BY %i ORDER BY %i ASC',
+					$group_column,
+					$table_name,
+					$date_range['after'],
+					$date_range['before'],
+					$group_column,
+					$group_column
+				),
 				ARRAY_A
 			);
 
@@ -606,23 +582,23 @@ class StatsController extends \WP_REST_Controller {
 	public function get_collection_params(): array {
 		return [
 			'period'   => [
-				'description' => __( 'Time period for stats.', 'wp-ai-logger' ),
+				'description' => __( 'Time period for stats.', 'ai-client-logger' ),
 				'type'        => 'string',
 				'default'     => '30days',
 				'enum'        => [ '7days', '30days', '90days', 'custom' ],
 			],
 			'after'    => [
-				'description'       => __( 'Start date (ISO 8601) for custom period.', 'wp-ai-logger' ),
+				'description'       => __( 'Start date (ISO 8601) for custom period.', 'ai-client-logger' ),
 				'type'              => 'string',
 				'sanitize_callback' => 'sanitize_text_field',
 			],
 			'before'   => [
-				'description'       => __( 'End date (ISO 8601) for custom period.', 'wp-ai-logger' ),
+				'description'       => __( 'End date (ISO 8601) for custom period.', 'ai-client-logger' ),
 				'type'              => 'string',
 				'sanitize_callback' => 'sanitize_text_field',
 			],
 			'group_by' => [
-				'description' => __( 'Dimension to group by.', 'wp-ai-logger' ),
+				'description' => __( 'Dimension to group by.', 'ai-client-logger' ),
 				'type'        => 'string',
 				'default'     => 'date',
 				'enum'        => [ 'date', 'provider', 'model', 'action', 'user' ],

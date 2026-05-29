@@ -1,4 +1,4 @@
-WP AI Logger bundles Chart.js in assets/build/dashboard-widget.js.
+AI Client Logger bundles Chart.js in assets/build/dashboard-widget.js.
 
 Chart.js is distributed under the MIT license:
 

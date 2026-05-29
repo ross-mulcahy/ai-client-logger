@@ -1,10 +1,10 @@
-# WP AI Logger
+# AI Client Logger
 
 A WordPress plugin that logs AI Client interactions with metadata, token usage tracking, and an audit trail.
 
 ## Links
 
-- Repository: https://github.com/ross-mulcahy/wp-ai-logger
+- Repository: https://github.com/ross-mulcahy/ai-client-logger
 - Author: https://github.com/ross-mulcahy
 
 ## Requirements
@@ -14,7 +14,7 @@ A WordPress plugin that logs AI Client interactions with metadata, token usage t
 
 ## Installation
 
-1. Clone or copy the plugin to `wp-content/plugins/wp-ai-logger/`
+1. Clone or copy the plugin to `wp-content/plugins/ai-client-logger/`
 2. Run `npm install && npm run build`
 3. Activate the plugin in WordPress admin
 
@@ -57,8 +57,8 @@ Every AI Client interaction is automatically logged with:
 | `GET` | `/wp/v2/ai-logs` | `manage_ai_logs` |
 | `GET` | `/wp/v2/ai-logs/{id}` | `read_ai_log_entries` |
 | `DELETE` | `/wp/v2/ai-logs/{id}` | `delete_ai_log_entries` |
-| `GET` | `/wp-ai-logger/v1/stats` | `manage_ai_logs` |
-| `GET` | `/wp-ai-logger/v1/stats/user/{id}` | `manage_ai_logs` |
+| `GET` | `/ai-client-logger/v1/stats` | `manage_ai_logs` |
+| `GET` | `/ai-client-logger/v1/stats/user/{id}` | `manage_ai_logs` |
 
 Logs are immutable — no POST/PUT/PATCH endpoints.
 

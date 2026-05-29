@@ -3,7 +3,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SLUG="wp-ai-logger"
+SLUG="ai-client-logger"
 DIST_DIR="$ROOT_DIR/dist"
 STAGE_DIR="$DIST_DIR/$SLUG"
 ZIP_PATH="$DIST_DIR/$SLUG.zip"

@@ -51,7 +51,7 @@ class Debug {
 
 		$message = self::encode_payload( $payload );
 
-		error_log( 'WP AI Logger: ' . $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		error_log( 'AI Client Logger: ' . $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 	}
 
 	/**

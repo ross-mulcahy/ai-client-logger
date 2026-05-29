@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
-<ruleset name="WP AI Logger">
-	<description>PHP_CodeSniffer ruleset for the WP AI Logger plugin.</description>
+<ruleset name="AI Client Logger">
+	<description>PHP_CodeSniffer ruleset for the AI Client Logger plugin.</description>
 
 	<arg name="basepath" value="."/>
 	<arg name="extensions" value="php"/>
@@ -8,7 +8,7 @@
 	<arg value="sp"/>
 	<config name="testVersion" value="8.1-"/>
 
-	<file>wp-ai-logger.php</file>
+	<file>ai-client-logger.php</file>
 	<file>uninstall.php</file>
 	<file>autoload.php</file>
 	<file>src</file>

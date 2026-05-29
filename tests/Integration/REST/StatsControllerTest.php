@@ -19,13 +19,13 @@ if ( class_exists( '\WP_UnitTestCase' ) ) {
 
 	public function test_stats_route_is_registered(): void {
 		$routes = rest_get_server()->get_routes();
-		$this->assertArrayHasKey( '/wp-ai-logger/v1/stats', $routes );
+		$this->assertArrayHasKey( '/ai-client-logger/v1/stats', $routes );
 	}
 
 	public function test_unauthenticated_user_cannot_access_stats(): void {
 		wp_set_current_user( 0 );
 
-		$request  = new \WP_REST_Request( 'GET', '/wp-ai-logger/v1/stats' );
+		$request  = new \WP_REST_Request( 'GET', '/ai-client-logger/v1/stats' );
 		$response = rest_get_server()->dispatch( $request );
 
 		$this->assertSame( 403, $response->get_status() );
@@ -38,7 +38,7 @@ if ( class_exists( '\WP_UnitTestCase' ) ) {
 		$user = get_userdata( $admin_id );
 		$user->add_cap( 'manage_ai_logs' );
 
-		$request  = new \WP_REST_Request( 'GET', '/wp-ai-logger/v1/stats' );
+		$request  = new \WP_REST_Request( 'GET', '/ai-client-logger/v1/stats' );
 		$response = rest_get_server()->dispatch( $request );
 
 		$this->assertSame( 200, $response->get_status() );
@@ -84,7 +84,7 @@ if ( class_exists( '\WP_UnitTestCase' ) ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.NotPrepared -- The test intentionally simulates a missing stats table.
 			$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table_name ) );
 
-			$request = new \WP_REST_Request( 'GET', '/wp-ai-logger/v1/stats' );
+			$request = new \WP_REST_Request( 'GET', '/ai-client-logger/v1/stats' );
 			$request->set_query_params(
 				[
 					'period'   => 'custom',
@@ -114,7 +114,7 @@ if ( class_exists( '\WP_UnitTestCase' ) ) {
 
 		$found = false;
 		foreach ( array_keys( $routes ) as $route ) {
-			if ( str_contains( $route, 'wp-ai-logger/v1/stats/user' ) ) {
+			if ( str_contains( $route, 'ai-client-logger/v1/stats/user' ) ) {
 				$found = true;
 				break;
 			}
